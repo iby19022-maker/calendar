@@ -1,75 +1,147 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>스마트 보이스 캘린더</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
-        body { font-family: 'Noto Sans KR', sans-serif; background-color: #f8f9fa; }
-        .kakao-yellow { background-color: #FEE500; color: #191919; }
-        .kakao-yellow:hover { background-color: #f4dc00; }
-        .recording-pulse { animation: pulse 1.5s infinite; background-color: #ef4444 !important; color: white !important; }
-        @keyframes pulse {
-            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
-            70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-        }
-    </style>
-</head>
-<body class="text-gray-800">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>보이스 캘린더</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif;
+      background: #f4f5f7;
+      color: #1f2937;
+    }
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: #FEE500;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .brand-title { font-size: 17px; font-weight: 700; margin: 0; }
+    .brand-sub { font-size: 11px; color: #6b7280; margin: 2px 0 0; }
 
-<div class="max-w-5xl mx-auto p-3 sm:p-6">
-    <!-- 상단 헤더 -->
-    <header class="bg-white rounded-2xl shadow-sm p-4 mb-3 flex flex-col gap-3">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl kakao-yellow flex items-center justify-center font-bold text-lg shadow-sm">
-                    <i class="fa-regular fa-calendar-check"></i>
-                </div>
-                <div>
-                    <h1 class="text-lg font-bold tracking-tight leading-tight">보이스 캘린더</h1>
-                    <p class="text-[11px] text-gray-500">말로 쓰는 스마트 일정 관리</p>
-                </div>
-            </div>
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-title {
+      font-size: 16px;
+      font-weight: 700;
+      min-width: 105px;
+      text-align: center;
+    }
+    button {
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: opacity 0.15s, background-color 0.15s;
+    }
+    button:active { opacity: 0.8; }
 
-            <!-- 날짜 이동 컨트롤 -->
-            <div class="flex items-center gap-1">
-                <button onclick="moveDate(-1)" class="p-1.5 rounded-lg hover:bg-gray-100"><i class="fa-solid fa-chevron-left text-sm"></i></button>
-                <h2 id="currentTitle" class="text-base sm:text-lg font-bold min-w-[105px] text-center">2026년 12월</h2>
-                <button onclick="moveDate(1)" class="p-1.5 rounded-lg hover:bg-gray-100"><i class="fa-solid fa-chevron-right text-sm"></i></button>
-                <button onclick="goToday()" class="ml-1 px-2.5 py-1 text-xs font-medium bg-gray-100 hover:bg-gray-200 rounded-lg">오늘</button>
-            </div>
-        </div>
+    .btn-icon {
+      background: #f3f4f6;
+      color: #111827;
+      padding: 7px 10px;
+      font-size: 13px;
+    }
+    .btn-today {
+      background: #f3f4f6;
+      color: #111827;
+      padding: 7px 11px;
+      font-size: 12px;
+    }
 
-        <!-- 뷰 모드 및 엑셀/아래한글 버튼 (모바일에서도 한 줄 유지) -->
-        <div class="flex items-center justify-between gap-1.5 pt-2 border-t border-gray-100">
-            <div class="bg-gray-100 p-1 rounded-lg flex text-xs font-medium shrink-0">
-                <button id="btnMonthView" onclick="setView('month')" class="px-2.5 py-1 rounded-md bg-white shadow-sm font-bold">월간</button>
-                <button id="btnYearView" onclick="setView('year')" class="px-2.5 py-1 rounded-md text-gray-600">연간</button>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-                <button onclick="exportToExcel()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium rounded-lg flex items-center gap-1 shadow-sm whitespace-nowrap">
-                    <i class="fa-solid fa-file-excel"></i> 엑셀
-                </button>
-                <button onclick="exportToHWP()" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-medium rounded-lg flex items-center gap-1 shadow-sm whitespace-nowrap">
-                    <i class="fa-solid fa-file-lines"></i> 아래한글
-                </button>
-            </div>
-        </div>
-    </header>
+    .toolbar-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .seg-group {
+      display: flex;
+      background: #f3f4f6;
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .seg-btn {
+      background: transparent;
+      color: #4b5563;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: #111827;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .export-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .btn-excel {
+      background: #059669;
+      color: #ffffff;
+      padding: 7px 11px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .btn-hwp {
+      background: #0284c7;
+      color: #ffffff;
+      padding: 7px 11px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
 
-    <!-- 음성 입력 및 빠른 등록 바 (모바일 화면 폭 최적화) -->
-    <div class="bg-white rounded-2xl shadow-sm p-3.5 mb-3 flex flex-col gap-2.5">
-        <button id="voiceBtn" onclick="toggleVoiceRecognition()" class="w-full py-2.5 rounded-xl kakao-yellow font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-            <i class="fa-solid fa-microphone"></i>
-            <span id="voiceBtnText">말로 일정 입력</span>
-        </button>
-        <div class="flex flex-col sm:flex-row gap-2 w-full">
-            <input type="date" id="inputDate" class="w-full sm:w-auto border border-gray-200 rounded-xl px-3 py-2 text-sm bg-gray-50 focus:outline-none focus:border-yellow-400">
-            <div class="flex gap-1.5 flex-1 min-w-0">
-                <input type="text" id="inputTitle" placeholder="예: 12월 25일 오후 2시 가족 식사" class="flex-1 min-w-0 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-yellow-400" onkeypress="if(event.key==='Enter') addEventFromInput()">
-                <button onclick="addEventFromInput()" class="px-4 py-2 bg-
+    .voice-btn {
+      width: 100%;
+      background: #FEE500;
+      color: #191919;
+      padding: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .voice-btn.recording {
+      background: #ef4444;
+      color: #ffffff;

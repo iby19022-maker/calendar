@@ -115,7 +115,7 @@
     .sun { color: #ef4444 !important; }
     .sat { color: #2563eb !important; }
 
-    /* 3. 월간 달력 (컴팩트 높이로 아래 공간 확보) */
+    /* 3. 월간 달력 */
     .wk-row {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -226,7 +226,7 @@
       font-weight: 600;
     }
 
-    /* 4. 아래쪽: 선택 날짜 내용 영역 (넓게 확보) */
+    /* 4. 아래쪽: 선택 날짜 내용 영역 */
     .note-panel-head {
       border-bottom: 1px solid #e5e7eb;
       padding-bottom: 5px;
@@ -288,7 +288,7 @@
     <div class="box">
       <div class="input-bar">
         <button type="button" id="voiceBtn" class="btn-voice" onclick="toggleVoice()">🎤 말로 입력</button>
-        <input type="text" id="textInp" class="txt-inp" placeholder="일정 입력 (예: 내일 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
+        <input type="text" id="textInp" class="txt-inp" placeholder="일정 입력 (예: 오늘 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
         <button type="button" class="btn-ok" onclick="addTopNote()">추가</button>
       </div>
       <div id="voiceMsg" class="voice-msg">
@@ -692,6 +692,7 @@
       inp.value = "";
     }
 
+    /* 음성 입력 */
     let recog = null;
     let isRec = false;
 
@@ -715,7 +716,7 @@
           document.getElementById("voiceBtn").classList.add("rec");
           document.getElementById("voiceBtn").textContent = "🔴 듣는 중...";
           document.getElementById("voiceMsg").style.display = "flex";
-          document.getElementById("voiceTxt").textContent = "말씀해 주세요 (예: 내일 오후 3시 병원)";
+          document.getElementById("voiceTxt").textContent = "말씀해 주세요 (예: 오늘 오후 3시 병원)";
         };
         recog.onresult = (ev) => {
           let spoken = "";
@@ -750,28 +751,24 @@
 
     function applyVoice(spoken) {
       let target = fromStr(selectedStr);
-      let txt = spoken;
+      const txt = spoken; // '오늘'을 포함한 말한 내용 그대로 유지
 
       if (spoken.includes("모레")) {
         target = new Date();
         target.setDate(target.getDate() + 2);
-        txt = txt.replace("모레", "").trim();
       } else if (spoken.includes("내일")) {
         target = new Date();
         target.setDate(target.getDate() + 1);
-        txt = txt.replace("내일", "").trim();
       } else if (spoken.includes("오늘")) {
         target = new Date();
-        txt = txt.replace("오늘", "").trim();
       }
 
       const md = spoken.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
       if (md) {
         target = new Date(target.getFullYear(), parseInt(md[1], 10) - 1, parseInt(md[2], 10));
-        txt = txt.replace(md[0], "").trim();
       }
 
-      addNote(toStr(target), txt || spoken);
+      addNote(toStr(target), txt);
     }
 
     function getAllSortedNotes() {

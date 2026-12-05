@@ -145,3 +145,768 @@
     .voice-btn.recording {
       background: #ef4444;
       color: #ffffff;
+    }
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .input-date {
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      background: #f9fafb;
+    }
+    .input-text-wrap {
+      display: flex;
+      flex: 1 1 220px;
+      gap: 6px;
+      min-width: 0;
+    }
+    .input-text {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .btn-add {
+      background: #111827;
+      color: #ffffff;
+      padding: 9px 16px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .status-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 월간 달력 */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .sun { color: #ef4444; }
+    .sat { color: #2563eb; }
+
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      border-top: 1px solid #e5e7eb;
+      border-left: 1px solid #e5e7eb;
+    }
+    .day-cell {
+      min-height: 82px;
+      border-right: 1px solid #e5e7eb;
+      border-bottom: 1px solid #e5e7eb;
+      padding: 4px;
+      cursor: pointer;
+      background: #ffffff;
+    }
+    .day-cell.empty {
+      background: #f9fafb;
+      cursor: default;
+    }
+    .day-cell:not(.empty):hover {
+      background: #fefce8;
+    }
+    .day-num-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 3px;
+    }
+    .day-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .day-num.today {
+      background: #FEE500;
+      color: #111827;
+    }
+    .ev-chip {
+      font-size: 10px;
+      background: #fef08a;
+      color: #1f2937;
+      padding: 2px 4px;
+      border-radius: 4px;
+      margin-bottom: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .ev-more {
+      font-size: 10px;
+      color: #6b7280;
+      padding-left: 2px;
+    }
+
+    /* 연간 달력 */
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+    }
+    .month-mini {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px;
+      background: #ffffff;
+    }
+    .month-mini-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+    }
+    .mini-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      text-align: center;
+      font-size: 11px;
+    }
+    .mini-day {
+      height: 24px;
+      line-height: 24px;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .mini-day:hover { background: #f3f4f6; }
+    .mini-day.today { background: #FEE500; font-weight: 700; }
+    .mini-day.has-ev { background: #fef08a; font-weight: 700; }
+
+    /* 일간 상세 화면 */
+    .day-detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #e5e7eb;
+      flex-wrap: wrap;
+    }
+    .btn-back {
+      background: #f3f4f6;
+      color: #111827;
+      padding: 8px 12px;
+      font-size: 12px;
+    }
+    .day-detail-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .day-ev-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #fefce8;
+      border: 1px solid #fde047;
+      padding: 11px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+    .btn-del {
+      background: #fee2e2;
+      color: #b91c1c;
+      padding: 6px 10px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .empty-msg {
+      text-align: center;
+      color: #9ca3af;
+      padding: 36px 12px;
+      font-size: 14px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- 상단 헤더 -->
+    <div class="card">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">📅</div>
+          <div>
+            <h1 class="brand-title">보이스 캘린더</h1>
+            <p class="brand-sub">말로 입력 · 연도 전환 · 엑셀/한글 저장</p>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <button type="button" class="btn-icon" onclick="movePeriod(-1)">&lt;</button>
+          <div id="periodTitle" class="nav-title">2026년 12월</div>
+          <button type="button" class="btn-icon" onclick="movePeriod(1)">&gt;</button>
+          <button type="button" class="btn-today" onclick="goToday()">오늘</button>
+        </div>
+      </div>
+
+      <div class="toolbar-bottom">
+        <div class="seg-group">
+          <button type="button" id="btnMonth" class="seg-btn active" onclick="switchView('month')">월간</button>
+          <button type="button" id="btnYear" class="seg-btn" onclick="switchView('year')">연간</button>
+        </div>
+
+        <div class="export-group">
+          <button type="button" class="btn-excel" onclick="exportExcel()">엑셀</button>
+          <button type="button" class="btn-hwp" onclick="exportHWP()">아래한글</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 음성 입력 및 일정 등록 -->
+    <div class="card">
+      <button type="button" id="voiceBtn" class="voice-btn" onclick="toggleVoice()">
+        🎤 <span id="voiceLabel">말로 일정 입력</span>
+      </button>
+
+      <div class="input-row">
+        <input type="date" id="dateInput" class="input-date" />
+        <div class="input-text-wrap">
+          <input type="text" id="titleInput" class="input-text" placeholder="예: 12월 25일 오후 2시 가족 식사" onkeydown="if(event.key==='Enter') addFromTop()" />
+          <button type="button" class="btn-add" onclick="addFromTop()">등록</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 음성 인식 상태 표시 -->
+    <div id="voiceStatus" class="status-box">
+      <span id="voiceText">말씀해 주세요...</span>
+      <button type="button" class="btn-today" onclick="stopVoice()">중지</button>
+    </div>
+
+    <!-- 본문 캘린더 / 일간 상세 -->
+    <div class="card">
+      <!-- 월간 화면 -->
+      <div id="monthSection">
+        <div class="weekdays">
+          <div class="sun">일</div>
+          <div>월</div>
+          <div>화</div>
+          <div>수</div>
+          <div>목</div>
+          <div>금</div>
+          <div class="sat">토</div>
+        </div>
+        <div id="monthGrid" class="month-grid"></div>
+      </div>
+
+      <!-- 연간 화면 -->
+      <div id="yearSection" class="year-grid hidden"></div>
+
+      <!-- 일간 상세 화면 -->
+      <div id="daySection" class="hidden">
+        <div class="day-detail-header">
+          <button type="button" class="btn-back" onclick="backFromDay()">← 원래 달력으로</button>
+          <div class="nav-group">
+            <button type="button" class="btn-icon" onclick="stepDay(-1)">&lt;</button>
+            <h2 id="dayDetailTitle" class="day-detail-title"></h2>
+            <button type="button" class="btn-icon" onclick="stepDay(1)">&gt;</button>
+          </div>
+        </div>
+
+        <div id="dayEventList"></div>
+
+        <div class="input-row" style="margin-top: 12px;">
+          <input type="text" id="dayNewInput" class="input-text" placeholder="이 날짜에 일정 추가..." onkeydown="if(event.key==='Enter') addFromDay()" />
+          <button type="button" class="btn-add" style="background:#FEE500; color:#111827;" onclick="addFromDay()">추가</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "my_voice_calendar_v2";
+    let viewDate = new Date();
+    let currentView = "month"; // "month" | "year" | "day"
+    let lastCalendarView = "month"; // "month" | "year"
+    let activeDayStr = toDateStr(new Date());
+    let scheduleMap = loadSchedule();
+
+    function loadSchedule() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveSchedule() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(scheduleMap));
+      } catch (e) {}
+      render();
+    }
+
+    function toDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseDateStr(str) {
+      const parts = str.split("-").map(Number);
+      return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+    }
+
+    function formatKorDay(str) {
+      const d = parseDateStr(str);
+      const w = ["일", "월", "화", "수", "목", "금", "토"];
+      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${w[d.getDay()]})`;
+    }
+
+    function switchView(nextView) {
+      if (nextView === "month" || nextView === "year") {
+        lastCalendarView = nextView;
+      }
+      currentView = nextView;
+
+      document.getElementById("btnMonth").classList.toggle("active", nextView === "month");
+      document.getElementById("btnYear").classList.toggle("active", nextView === "year");
+
+      document.getElementById("monthSection").classList.toggle("hidden", nextView !== "month");
+      document.getElementById("yearSection").classList.toggle("hidden", nextView !== "year");
+      document.getElementById("daySection").classList.toggle("hidden", nextView !== "day");
+
+      render();
+    }
+
+    function openDay(str) {
+      activeDayStr = str;
+      viewDate = parseDateStr(str);
+      document.getElementById("dateInput").value = str;
+      switchView("day");
+    }
+
+    function backFromDay() {
+      switchView(lastCalendarView);
+    }
+
+    function movePeriod(delta) {
+      if (currentView === "year") {
+        viewDate = new Date(viewDate.getFullYear() + delta, viewDate.getMonth(), 1);
+      } else if (currentView === "day") {
+        stepDay(delta);
+        return;
+      } else {
+        viewDate = new Date(viewDate.getFullYear(), viewDate.getMonth() + delta, 1);
+      }
+      render();
+    }
+
+    function stepDay(delta) {
+      const d = parseDateStr(activeDayStr);
+      d.setDate(d.getDate() + delta);
+      activeDayStr = toDateStr(d);
+      viewDate = new Date(d);
+      document.getElementById("dateInput").value = activeDayStr;
+      render();
+    }
+
+    function goToday() {
+      const now = new Date();
+      viewDate = new Date(now);
+      activeDayStr = toDateStr(now);
+      document.getElementById("dateInput").value = activeDayStr;
+      render();
+    }
+
+    function render() {
+      const y = viewDate.getFullYear();
+      const m = viewDate.getMonth();
+
+      if (currentView === "year") {
+        document.getElementById("periodTitle").textContent = `${y}년`;
+        renderYear(y);
+      } else if (currentView === "day") {
+        document.getElementById("periodTitle").textContent = `${y}년 ${m + 1}월`;
+        renderDay();
+      } else {
+        document.getElementById("periodTitle").textContent = `${y}년 ${m + 1}월`;
+        renderMonth(y, m);
+      }
+    }
+
+    function renderMonth(year, month) {
+      const grid = document.getElementById("monthGrid");
+      grid.innerHTML = "";
+
+      const firstWeekday = new Date(year, month, 1).getDay();
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      const todayStr = toDateStr(new Date());
+
+      for (let i = 0; i < firstWeekday; i++) {
+        const emptyDiv = document.createElement("div");
+        emptyDiv.className = "day-cell empty";
+        grid.appendChild(emptyDiv);
+      }
+
+      for (let day = 1; day <= totalDays; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const weekday = new Date(year, month, day).getDay();
+        const items = Array.isArray(scheduleMap[dateStr]) ? scheduleMap[dateStr] : [];
+
+        const cell = document.createElement("div");
+        cell.className = "day-cell";
+        cell.onclick = () => openDay(dateStr);
+
+        const numWrap = document.createElement("div");
+        numWrap.className = "day-num-wrap";
+
+        const numSpan = document.createElement("span");
+        numSpan.className = "day-num";
+        if (dateStr === todayStr) numSpan.classList.add("today");
+        else if (weekday === 0) numSpan.classList.add("sun");
+        else if (weekday === 6) numSpan.classList.add("sat");
+        numSpan.textContent = String(day);
+
+        numWrap.appendChild(numSpan);
+        cell.appendChild(numWrap);
+
+        items.slice(0, 2).forEach((txt) => {
+          const chip = document.createElement("div");
+          chip.className = "ev-chip";
+          chip.textContent = txt;
+          cell.appendChild(chip);
+        });
+
+        if (items.length > 2) {
+          const more = document.createElement("div");
+          more.className = "ev-more";
+          more.textContent = `+${items.length - 2}개`;
+          cell.appendChild(more);
+        }
+
+        grid.appendChild(cell);
+      }
+    }
+
+    function renderYear(year) {
+      const sec = document.getElementById("yearSection");
+      sec.innerHTML = "";
+      const todayStr = toDateStr(new Date());
+
+      for (let m = 0; m < 12; m++) {
+        const card = document.createElement("div");
+        card.className = "month-mini";
+
+        const title = document.createElement("div");
+        title.className = "month-mini-title";
+        title.innerHTML = `<span>${m + 1}월</span><span style="font-size:11px;color:#9ca3af;">월간보기 &gt;</span>`;
+        title.onclick = () => {
+          viewDate = new Date(year, m, 1);
+          switchView("month");
+        };
+        card.appendChild(title);
+
+        const miniGrid = document.createElement("div");
+        miniGrid.className = "mini-days";
+
+        ["일","월","화","수","목","금","토"].forEach((w, idx) => {
+          const h = document.createElement("div");
+          h.textContent = w;
+          h.style.fontWeight = "700";
+          h.style.color = idx === 0 ? "#ef4444" : idx === 6 ? "#2563eb" : "#9ca3af";
+          miniGrid.appendChild(h);
+        });
+
+        const firstW = new Date(year, m, 1).getDay();
+        const daysInM = new Date(year, m + 1, 0).getDate();
+
+        for (let i = 0; i < firstW; i++) {
+          miniGrid.appendChild(document.createElement("div"));
+        }
+
+        for (let d = 1; d <= daysInM; d++) {
+          const str = `${year}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const btn = document.createElement("div");
+          btn.className = "mini-day";
+          btn.textContent = String(d);
+          if (str === todayStr) btn.classList.add("today");
+          else if (scheduleMap[str] && scheduleMap[str].length > 0) btn.classList.add("has-ev");
+          btn.onclick = () => openDay(str);
+          miniGrid.appendChild(btn);
+        }
+
+        card.appendChild(miniGrid);
+        sec.appendChild(card);
+      }
+    }
+
+    function renderDay() {
+      document.getElementById("dayDetailTitle").textContent = formatKorDay(activeDayStr);
+      const list = document.getElementById("dayEventList");
+      list.innerHTML = "";
+
+      const items = Array.isArray(scheduleMap[activeDayStr]) ? scheduleMap[activeDayStr] : [];
+      if (items.length === 0) {
+        list.innerHTML = `<div class="empty-msg">이 날짜에 등록된 일정이 없습니다.</div>`;
+        return;
+      }
+
+      items.forEach((txt, idx) => {
+        const row = document.createElement("div");
+        row.className = "day-ev-item";
+
+        const span = document.createElement("span");
+        span.textContent = txt;
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-del";
+        delBtn.textContent = "삭제";
+        delBtn.onclick = () => {
+          scheduleMap[activeDayStr].splice(idx, 1);
+          if (scheduleMap[activeDayStr].length === 0) delete scheduleMap[activeDayStr];
+          saveSchedule();
+        };
+
+        row.appendChild(span);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
+    }
+
+    function addItem(dateStr, text) {
+      const clean = (text || "").trim();
+      if (!dateStr || !clean) return;
+      if (!Array.isArray(scheduleMap[dateStr])) scheduleMap[dateStr] = [];
+      scheduleMap[dateStr].push(clean);
+      saveSchedule();
+    }
+
+    function addFromTop() {
+      const dateStr = document.getElementById("dateInput").value || toDateStr(new Date());
+      const input = document.getElementById("titleInput");
+      if (!input.value.trim()) {
+        alert("일정 내용을 입력하거나 말로 입력해 주세요.");
+        return;
+      }
+      addItem(dateStr, input.value);
+      input.value = "";
+    }
+
+    function addFromDay() {
+      const input = document.getElementById("dayNewInput");
+      if (!input.value.trim()) return;
+      addItem(activeDayStr, input.value);
+      input.value = "";
+    }
+
+    /* 음성 입력 */
+    let recog = null;
+    let listening = false;
+
+    function toggleVoice() {
+      if (listening) {
+        stopVoice();
+      } else {
+        startVoice();
+      }
+    }
+
+    function startVoice() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        alert("현재 브라우저에서는 음성 인식이 지원되지 않습니다. 크롬 또는 삼성 인터넷에서 열어주세요.");
+        return;
+      }
+
+      try {
+        recog = new SR();
+        recog.lang = "ko-KR";
+        recog.interimResults = true;
+        recog.maxAlternatives = 1;
+
+        recog.onstart = () => {
+          listening = true;
+          document.getElementById("voiceBtn").classList.add("recording");
+          document.getElementById("voiceLabel").textContent = "듣는 중... (다시 누르면 중지)";
+          const box = document.getElementById("voiceStatus");
+          box.style.display = "flex";
+          document.getElementById("voiceText").textContent = "예: '내일 오후 3시 병원 예약' 또는 '12월 25일 가족 모임'";
+        };
+
+        recog.onresult = (event) => {
+          let spoken = "";
+          let isFinal = false;
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            spoken += event.results[i][0].transcript;
+            if (event.results[i].isFinal) isFinal = true;
+          }
+          document.getElementById("voiceText").textContent = `인식됨: "${spoken}"`;
+          if (isFinal && spoken.trim()) {
+            applyVoiceSchedule(spoken.trim());
+          }
+        };
+
+        recog.onerror = (e) => {
+          document.getElementById("voiceText").textContent = `음성 안내: 마이크 권한이나 소리를 확인해 주세요. (${e.error || ""})`;
+          stopVoice();
+        };
+
+        recog.onend = () => {
+          stopVoice();
+        };
+
+        recog.start();
+      } catch (err) {
+        alert("음성 인식을 시작할 수 없습니다. 마이크 권한을 허용해 주세요.");
+        stopVoice();
+      }
+    }
+
+    function stopVoice() {
+      try {
+        if (recog) recog.stop();
+      } catch (e) {}
+      listening = false;
+      document.getElementById("voiceBtn").classList.remove("recording");
+      document.getElementById("voiceLabel").textContent = "말로 일정 입력";
+      setTimeout(() => {
+        if (!listening) document.getElementById("voiceStatus").style.display = "none";
+      }, 2500);
+    }
+
+    function applyVoiceSchedule(spoken) {
+      let target = currentView === "day" ? parseDateStr(activeDayStr) : new Date();
+      let title = spoken;
+
+      if (spoken.includes("모레")) {
+        target = new Date();
+        target.setDate(target.getDate() + 2);
+        title = title.replace("모레", "").trim();
+      } else if (spoken.includes("내일")) {
+        target = new Date();
+        target.setDate(target.getDate() + 1);
+        title = title.replace("내일", "").trim();
+      } else if (spoken.includes("오늘")) {
+        target = new Date();
+        title = title.replace("오늘", "").trim();
+      }
+
+      const md = spoken.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+      if (md) {
+        const m = parseInt(md[1], 10) - 1;
+        const d = parseInt(md[2], 10);
+        target = new Date(target.getFullYear(), m, d);
+        title = title.replace(md[0], "").trim();
+      }
+
+      const dateStr = toDateStr(target);
+      addItem(dateStr, title || spoken);
+      viewDate = new Date(target);
+      activeDayStr = dateStr;
+      document.getElementById("dateInput").value = dateStr;
+      render();
+    }
+
+    /* 엑셀 & 아래한글 저장 */
+    function collectRows() {
+      const dates = Object.keys(scheduleMap).sort();
+      const list = [];
+      dates.forEach((d) => {
+        (scheduleMap[d] || []).forEach((ev) => {
+          list.push({ 날짜: d, 일정: ev });
+        });
+      });
+      return list;
+    }
+
+    function exportExcel() {
+      const rows = collectRows();
+      if (rows.length === 0) {
+        alert("저장할 일정이 없습니다.");
+        return;
+      }
+      if (typeof XLSX === "undefined") {
+        alert("엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = [{ wch: 16 }, { wch: 50 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "일정표");
+      XLSX.writeFile(wb, `캘린더_일정_${toDateStr(new Date())}.xlsx`);
+    }
+
+    function exportHWP() {
+      const rows = collectRows();
+      if (rows.length === 0) {
+        alert("저장할 일정이 없습니다.");
+        return;
+      }
+      const trs = rows
+        .map(
+          (r) =>
+            `<tr><td style="border:1px solid #444;padding:8px;text-align:center;">${escapeHtml(r.날짜)}</td><td style="border:1px solid #444;padding:8px;">${escapeHtml(r.일정)}</td></tr>`
+        )
+        .join("");
+
+      const html = `<html><head><meta charset="utf-8"></head><body style="font-family:'맑은 고딕',sans-serif;">
+        <h2 style="text-align:center;">캘린더 일정표</h2>
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr style="background:#f3f4f6;"><th style="border:1px solid #444;padding:8px;width:140px;">날짜</th><th style="border:1px solid #444;padding:8px;">일정 내용</th></tr></thead>
+          <tbody>${trs}</tbody>
+        </table>
+      </body></html>`;
+
+      const blob = new Blob(["\ufeff", html], { type: "application/x-hwp;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `캘린더_일정_${toDateStr(new Date())}.hwp`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // 시작 시 초기화
+    document.getElementById("dateInput").value = toDateStr(new Date());
+    render();
+  </script>
+</body>
+</html>

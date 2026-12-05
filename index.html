@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>보이스 캘린더</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -25,7 +26,7 @@
       box-shadow: 0 1px 4px rgba(0,0,0,0.06);
     }
 
-    /* 상단 한 줄 컨트롤 */
+    /* 상단 연도/월/오늘/탭/다운로드 줄 */
     .top-bar {
       display: flex;
       align-items: center;
@@ -37,8 +38,18 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      flex-wrap: wrap;
     }
-    select, input[type="date"], input[type="text"] {
+    .today-info {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      background: #f3f4f6;
+      padding: 5px 8px;
+      border-radius: 8px;
+      margin-left: 2px;
+    }
+    select, input[type="text"] {
       border: 1px solid #d1d5db;
       border-radius: 8px;
       padding: 6px 8px;
@@ -48,7 +59,7 @@
       color: #111827;
     }
     .year-sel { font-weight: 700; padding: 5px 6px; }
-    .month-label { font-size: 15px; font-weight: 700; min-width: 48px; text-align: center; }
+    .month-label { font-size: 15px; font-weight: 700; min-width: 46px; text-align: center; }
 
     button {
       border: none;
@@ -61,16 +72,16 @@
 
     .btn-sm { background: #f3f4f6; color: #111827; padding: 6px 9px; font-size: 12px; }
     .tabs { display: flex; background: #f3f4f6; padding: 2px; border-radius: 8px; }
-    .tab-btn { background: transparent; color: #4b5563; padding: 5px 9px; font-size: 12px; border-radius: 6px; }
+    .tab-btn { background: transparent; color: #4b5563; padding: 5px 8px; font-size: 12px; border-radius: 6px; }
     .tab-btn.active { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .btn-pdf { background: #dc2626; color: #fff; padding: 6px 10px; font-size: 12px; }
+    .btn-pdf { background: #dc2626; color: #fff; padding: 6px 9px; font-size: 12px; }
+    .btn-hwp { background: #0284c7; color: #fff; padding: 6px 9px; font-size: 12px; }
 
-    /* 간결한 입력 줄 */
+    /* 간결한 입력 줄 (날짜칸 제거) */
     .input-bar {
       display: flex;
       gap: 6px;
       align-items: center;
-      flex-wrap: wrap;
     }
     .btn-voice {
       background: #FEE500;
@@ -81,7 +92,7 @@
       flex-shrink: 0;
     }
     .btn-voice.rec { background: #ef4444; color: #fff; }
-    .txt-inp { flex: 1 1 150px; min-width: 120px; }
+    .txt-inp { flex: 1; min-width: 100px; }
     .btn-ok { background: #111827; color: #fff; padding: 7px 12px; font-size: 12px; flex-shrink: 0; }
 
     .voice-msg {
@@ -100,7 +111,7 @@
     .sun { color: #ef4444 !important; }
     .sat { color: #2563eb !important; }
 
-    /* 월간 달력 (깔끔한 날짜 칸 + 기록된 날짜 네모 음영 & 별표) */
+    /* 월간 달력 */
     .wk-row {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -126,7 +137,6 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      position: relative;
       font-size: 13px;
       font-weight: 700;
     }
@@ -185,7 +195,7 @@
     .y-day.has-note { background: #fef08a; font-weight: 700; border: 1px solid #eab308; }
     .y-day.selected { outline: 2px solid #111827; }
 
-    /* 가로보기 (세로: 요일 / 날짜, 가로: 내용) */
+    /* 가로보기 */
     .h-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .h-table th {
       background: #f9fafb;
@@ -212,22 +222,18 @@
       font-weight: 600;
     }
 
-    /* 아래쪽: 선택/기록된 날짜 내용 영역 */
+    /* 아래쪽: 선택 날짜 내용 & 바로 수정 */
     .note-panel-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       border-bottom: 1px solid #e5e7eb;
       padding-bottom: 8px;
       margin-bottom: 8px;
-      gap: 8px;
     }
     .note-panel-title { font-size: 14px; font-weight: 700; margin: 0; }
     .note-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       background: #fefce8;
       border: 1px solid #fde047;
       border-radius: 8px;
@@ -235,14 +241,20 @@
       margin-bottom: 6px;
       font-size: 13px;
     }
-    .btn-del { background: #fee2e2; color: #b91c1c; padding: 4px 8px; font-size: 11px; flex-shrink: 0; }
-    .empty-note { color: #9ca3af; font-size: 13px; padding: 12px 4px; }
+    .note-text { flex: 1; word-break: break-word; }
+    .note-edit-inp { flex: 1; min-width: 100px; padding: 5px 8px; font-size: 13px; }
+    .act-btns { display: flex; gap: 4px; flex-shrink: 0; }
+    .btn-edit { background: #e0f2fe; color: #0369a1; padding: 4px 8px; font-size: 11px; }
+    .btn-save { background: #16a34a; color: #fff; padding: 4px 8px; font-size: 11px; }
+    .btn-cancel { background: #e5e7eb; color: #374151; padding: 4px 8px; font-size: 11px; }
+    .btn-del { background: #fee2e2; color: #b91c1c; padding: 4px 8px; font-size: 11px; }
+    .empty-note { color: #9ca3af; font-size: 13px; padding: 8px 4px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- 1. 상단 연도/월/탭/PDF 줄 -->
+    <!-- 1. 상단 연도/월/오늘/탭/다운로드 줄 -->
     <div class="box">
       <div class="top-bar">
         <div class="nav-wrap">
@@ -250,7 +262,7 @@
           <button type="button" class="btn-sm" onclick="stepMonth(-1)">&lt;</button>
           <span id="monthLbl" class="month-label">12월</span>
           <button type="button" class="btn-sm" onclick="stepMonth(1)">&gt;</button>
-          <button type="button" class="btn-sm" onclick="goToday()">오늘</button>
+          <span id="todayBadge" class="today-info">오늘: 2026-12-05 (토)</span>
         </div>
 
         <div class="nav-wrap">
@@ -259,18 +271,18 @@
             <button type="button" id="tabYear" class="tab-btn" onclick="setMode('year')">연간</button>
             <button type="button" id="tabHoriz" class="tab-btn" onclick="setMode('horiz')">가로보기</button>
           </div>
-          <button type="button" class="btn-pdf" onclick="downloadPDF()">PDF</button>
+          <button type="button" class="btn-pdf" onclick="downloadKoreanPDF()">PDF</button>
+          <button type="button" class="btn-hwp" onclick="downloadHWP()">HWP</button>
         </div>
       </div>
     </div>
 
-    <!-- 2. 음성 및 직접 입력 줄 -->
+    <!-- 2. 음성 및 직접 입력 줄 (날짜칸 없음) -->
     <div class="box">
       <div class="input-bar">
         <button type="button" id="voiceBtn" class="btn-voice" onclick="toggleVoice()">🎤 말로 입력</button>
-        <input type="date" id="dateInp" onchange="onDateInpChange(this.value)" />
         <input type="text" id="textInp" class="txt-inp" placeholder="일정 입력 (예: 내일 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
-        <button type="button" class="btn-ok" onclick="addTopNote()">등록</button>
+        <button type="button" class="btn-ok" onclick="addTopNote()">추가</button>
       </div>
       <div id="voiceMsg" class="voice-msg">
         <span id="voiceTxt">듣는 중...</span>
@@ -278,7 +290,7 @@
       </div>
     </div>
 
-    <!-- 3. 달력 영역 (위쪽) -->
+    <!-- 3. 달력 영역 -->
     <div class="box">
       <div id="monthView">
         <div class="wk-row">
@@ -303,32 +315,30 @@
       </div>
     </div>
 
-    <!-- 4. 선택/기록된 날짜 내용 영역 (아래쪽) -->
+    <!-- 4. 선택 날짜 내용 영역 (아래 추가 버튼·안내문구 없음, 바로 수정 가능) -->
     <div class="box">
       <div class="note-panel-head">
-        <h2 id="noteTitle" class="note-panel-title">2026년 12월 5일 (토) 내용</h2>
-        <span style="font-size:11px; color:#6b7280;">★ 표시 날짜를 누르면 아래에 내용이 뜹니다</span>
+        <h2 id="noteTitle" class="note-panel-title">2026년 12월 5일 (토)</h2>
       </div>
-
       <div id="noteList"></div>
-
-      <div class="input-bar" style="margin-top:8px;">
-        <input type="text" id="panelInp" class="txt-inp" placeholder="이 날짜에 내용 추가..." onkeydown="if(event.key==='Enter') addPanelNote()" />
-        <button type="button" class="btn-voice" onclick="addPanelNote()">추가</button>
-      </div>
     </div>
   </div>
 
   <script>
-    const KEY = "voice_cal_notes_v4";
+    const KEY = "voice_cal_notes_v5";
     let curDate = new Date();
     let selectedStr = toStr(new Date());
     let mode = "month"; // "month" | "year" | "horiz"
+    let editingIndex = null;
     let notes = loadNotes();
 
     function loadNotes() {
       try {
-        const raw = localStorage.getItem(KEY) || localStorage.getItem("my_voice_calendar_v3") || localStorage.getItem("my_voice_calendar_v2");
+        const raw =
+          localStorage.getItem(KEY) ||
+          localStorage.getItem("voice_cal_notes_v4") ||
+          localStorage.getItem("my_voice_calendar_v3") ||
+          localStorage.getItem("my_voice_calendar_v2");
         const obj = raw ? JSON.parse(raw) : {};
         return obj && typeof obj === "object" ? obj : {};
       } catch (e) {
@@ -358,6 +368,12 @@
       return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${w[d.getDay()]})`;
     }
 
+    function updateTodayBadge() {
+      const now = new Date();
+      const w = ["일", "월", "화", "수", "목", "금", "토"];
+      document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)} (${w[now.getDay()]})`;
+    }
+
     function initYears() {
       const sel = document.getElementById("yearSel");
       sel.innerHTML = "";
@@ -375,7 +391,7 @@
       curDate = new Date(y, curDate.getMonth(), 1);
       const sd = fromStr(selectedStr);
       selectedStr = toStr(new Date(y, sd.getMonth(), sd.getDate()));
-      document.getElementById("dateInp").value = selectedStr;
+      editingIndex = null;
       renderAll();
     }
 
@@ -385,14 +401,6 @@
       } else {
         curDate = new Date(curDate.getFullYear(), curDate.getMonth() + delta, 1);
       }
-      renderAll();
-    }
-
-    function goToday() {
-      const now = new Date();
-      curDate = new Date(now);
-      selectedStr = toStr(now);
-      document.getElementById("dateInp").value = selectedStr;
       renderAll();
     }
 
@@ -411,14 +419,7 @@
     function selectDay(str) {
       selectedStr = str;
       curDate = fromStr(str);
-      document.getElementById("dateInp").value = str;
-      renderAll();
-    }
-
-    function onDateInpChange(val) {
-      if (!val) return;
-      selectedStr = val;
-      curDate = fromStr(val);
+      editingIndex = null;
       renderAll();
     }
 
@@ -575,13 +576,13 @@
     }
 
     function renderBottomPanel() {
-      document.getElementById("noteTitle").textContent = `${korFull(selectedStr)} 내용`;
+      document.getElementById("noteTitle").textContent = korFull(selectedStr);
       const list = document.getElementById("noteList");
       list.innerHTML = "";
       const items = Array.isArray(notes[selectedStr]) ? notes[selectedStr] : [];
 
       if (items.length === 0) {
-        list.innerHTML = `<div class="empty-note">기록된 내용이 없습니다. 위에서 말로 입력하거나 아래에 적어보세요.</div>`;
+        list.innerHTML = `<div class="empty-note">기록된 내용이 없습니다.</div>`;
         return;
       }
 
@@ -589,23 +590,81 @@
         const row = document.createElement("div");
         row.className = "note-item";
 
-        const sp = document.createElement("span");
-        sp.textContent = txt;
+        if (editingIndex === idx) {
+          const inp = document.createElement("input");
+          inp.type = "text";
+          inp.className = "note-edit-inp";
+          inp.value = txt;
+          inp.onkeydown = (e) => {
+            if (e.key === "Enter") commitEdit(idx, inp.value);
+            if (e.key === "Escape") { editingIndex = null; renderBottomPanel(); }
+          };
 
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "btn-del";
-        del.textContent = "삭제";
-        del.onclick = () => {
-          notes[selectedStr].splice(idx, 1);
-          if (notes[selectedStr].length === 0) delete notes[selectedStr];
-          saveNotes();
-        };
+          const btns = document.createElement("div");
+          btns.className = "act-btns";
 
-        row.appendChild(sp);
-        row.appendChild(del);
-        list.appendChild(row);
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.className = "btn-save";
+          saveBtn.textContent = "저장";
+          saveBtn.onclick = () => commitEdit(idx, inp.value);
+
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-cancel";
+          cancelBtn.textContent = "취소";
+          cancelBtn.onclick = () => { editingIndex = null; renderBottomPanel(); };
+
+          btns.appendChild(saveBtn);
+          btns.appendChild(cancelBtn);
+          row.appendChild(inp);
+          row.appendChild(btns);
+          list.appendChild(row);
+          setTimeout(() => inp.focus(), 0);
+        } else {
+          const sp = document.createElement("span");
+          sp.className = "note-text";
+          sp.textContent = txt;
+
+          const btns = document.createElement("div");
+          btns.className = "act-btns";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn-edit";
+          editBtn.textContent = "수정";
+          editBtn.onclick = () => {
+            editingIndex = idx;
+            renderBottomPanel();
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-del";
+          delBtn.textContent = "삭제";
+          delBtn.onclick = () => {
+            notes[selectedStr].splice(idx, 1);
+            if (notes[selectedStr].length === 0) delete notes[selectedStr];
+            editingIndex = null;
+            saveNotes();
+          };
+
+          btns.appendChild(editBtn);
+          btns.appendChild(delBtn);
+          row.appendChild(sp);
+          row.appendChild(btns);
+          list.appendChild(row);
+        }
       });
+    }
+
+    function commitEdit(idx, newVal) {
+      const clean = (newVal || "").trim();
+      if (!clean) return;
+      if (!Array.isArray(notes[selectedStr])) return;
+      notes[selectedStr][idx] = clean;
+      editingIndex = null;
+      saveNotes();
     }
 
     function addNote(dateStr, text) {
@@ -615,20 +674,12 @@
       notes[dateStr].push(clean);
       selectedStr = dateStr;
       curDate = fromStr(dateStr);
-      document.getElementById("dateInp").value = dateStr;
+      editingIndex = null;
       saveNotes();
     }
 
     function addTopNote() {
-      const ds = document.getElementById("dateInp").value || selectedStr;
       const inp = document.getElementById("textInp");
-      if (!inp.value.trim()) return;
-      addNote(ds, inp.value);
-      inp.value = "";
-    }
-
-    function addPanelNote() {
-      const inp = document.getElementById("panelInp");
       if (!inp.value.trim()) return;
       addNote(selectedStr, inp.value);
       inp.value = "";
@@ -717,109 +768,158 @@
       addNote(toStr(target), txt || spoken);
     }
 
-    /* 순수 JS PDF 파일 다운로드 (외부 라이브러리 차단/오류 회피) */
-    function downloadPDF() {
+    function getAllSortedNotes() {
       const dates = Object.keys(notes).sort().filter((d) => Array.isArray(notes[d]) && notes[d].length > 0);
-      if (dates.length === 0) {
-        alert("저장할 기록이 없습니다.");
+      const rows = [];
+      dates.forEach((d) => {
+        notes[d].forEach((item) => rows.push({ date: d, kor: korFull(d), text: item }));
+      });
+      return rows;
+    }
+
+    /* PDF 다운로드 (한국어 폰트 렌더링 보장: 캔버스 -> jsPDF) */
+    function downloadKoreanPDF() {
+      const rows = getAllSortedNotes();
+      if (rows.length === 0) {
+        alert("PDF로 저장할 기록이 없습니다.");
+        return;
+      }
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        alert("PDF 라이브러리를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
         return;
       }
 
-      const lines = ["보이스 캘린더 기록 목록", "출력일: " + toStr(new Date()), "----------------------------------------"];
-      dates.forEach((d) => {
-        notes[d].forEach((item) => {
-          lines.push(`[${d}] ${item}`);
-        });
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageWidthMm = 210;
+      const pageHeightMm = 297;
+      const marginMm = 12;
+      const printableWidthMm = pageWidthMm - marginMm * 2;
+      const printableHeightMm = pageHeightMm - marginMm * 2;
+
+      const canvas = document.createElement("canvas");
+      const scale = 2;
+      const canvasW = 740;
+      const rowH = 38;
+      const headerH = 84;
+      const canvasH = headerH + rows.length * rowH + 24;
+      canvas.width = canvasW * scale;
+      canvas.height = canvasH * scale;
+
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 22px 'Malgun Gothic', '맑은 고딕', sans-serif";
+      ctx.fillText("보이스 캘린더 일정표", 20, 36);
+
+      ctx.fillStyle = "#4b5563";
+      ctx.font = "13px 'Malgun Gothic', '맑은 고딕', sans-serif";
+      ctx.fillText(`출력일: ${korFull(toStr(new Date()))}`, 20, 62);
+
+      // 표 헤더
+      ctx.fillStyle = "#FEE500";
+      ctx.fillRect(20, 74, canvasW - 40, 30);
+      ctx.strokeStyle = "#9ca3af";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(20, 74, canvasW - 40, 30);
+
+      ctx.fillStyle = "#111827";
+      ctx.font = "bold 13px 'Malgun Gothic', '맑은 고딕', sans-serif";
+      ctx.fillText("날짜", 32, 94);
+      ctx.fillText("내용", 250, 94);
+
+      let yTop = 104;
+      ctx.font = "13px 'Malgun Gothic', '맑은 고딕', sans-serif";
+      rows.forEach((r) => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(20, yTop, canvasW - 40, rowH);
+        ctx.strokeStyle = "#d1d5db";
+        ctx.strokeRect(20, yTop, 220, rowH);
+        ctx.strokeRect(240, yTop, canvasW - 260, rowH);
+
+        ctx.fillStyle = "#111827";
+        ctx.fillText(r.kor, 30, yTop + 24);
+        ctx.fillText(String(r.text).slice(0, 42), 250, yTop + 24);
+        yTop += rowH;
       });
 
-      try {
-        const pdfBytes = buildSimplePdf(lines);
-        const blob = new Blob([pdfBytes], { type: "application/pdf" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `캘린더_기록_${toStr(new Date())}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1200);
-      } catch (e) {
-        // 일부 인앱 브라우저에서 Blob 다운로드가 막힌 경우 인쇄 대화상자로 폴백
-        window.print();
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const totalImgHeightMm = (canvasH / canvasW) * printableWidthMm;
+
+      let heightLeft = totalImgHeightMm;
+      let position = marginMm;
+      doc.addImage(imgData, "JPEG", marginMm, position, printableWidthMm, totalImgHeightMm);
+      heightLeft -= printableHeightMm;
+
+      while (heightLeft > 0) {
+        position = heightLeft - totalImgHeightMm + marginMm;
+        doc.addPage();
+        doc.addImage(imgData, "JPEG", marginMm, position, printableWidthMm, totalImgHeightMm);
+        heightLeft -= printableHeightMm;
       }
+
+      doc.save(`캘린더_일정_${toStr(new Date())}.pdf`);
     }
 
-    // ASCII/영숫자 및 기호 기반 유효 PDF 1.4 구조 생성기
-    function buildSimplePdf(rawLines) {
-      const safeLines = rawLines.map((line, i) => {
-        const header = i < 3 ? line : line;
-        return toPdfSafeAscii(header);
-      });
-
-      const contentParts = ["BT", "/F1 11 Tf", "40 790 Td", "15 TL"];
-      safeLines.forEach((sl, idx) => {
-        if (idx === 0) contentParts.push(`(${escapePdfText(sl)}) Tj`);
-        else contentParts.push(`T* (${escapePdfText(sl)}) Tj`);
-      });
-      contentParts.push("ET");
-      const streamData = contentParts.join("\n");
-
-      const objects = [
-        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-        "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
-        `4 0 obj\n<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream\nendobj\n`,
-        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
-      ];
-
-      let pdf = "%PDF-1.4\n";
-      const offsets = [0];
-      objects.forEach((obj) => {
-        offsets.push(pdf.length);
-        pdf += obj;
-      });
-      const xrefStart = pdf.length;
-      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-      for (let i = 1; i <= objects.length; i++) {
-        pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+    /* HWP 파일 다운로드 */
+    function downloadHWP() {
+      const rows = getAllSortedNotes();
+      if (rows.length === 0) {
+        alert("HWP로 저장할 기록이 없습니다.");
+        return;
       }
-      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
-      return pdf;
+
+      const trHtml = rows
+        .map(
+          (r) => `
+          <tr>
+            <td style="border:1px solid #444; padding:8px; text-align:center; width:190px;">${escapeHtml(r.kor)}</td>
+            <td style="border:1px solid #444; padding:8px;">${escapeHtml(r.text)}</td>
+          </tr>`
+        )
+        .join("");
+
+      const hwpDoc = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>캘린더 일정표</title></head>
+        <body style="font-family:'맑은 고딕',sans-serif;">
+          <h2 style="text-align:center;">보이스 캘린더 일정표</h2>
+          <p style="text-align:right; font-size:12px;">출력일: ${escapeHtml(korFull(toStr(new Date())))}</p>
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="background:#FEE500;">
+                <th style="border:1px solid #444; padding:8px;">날짜</th>
+                <th style="border:1px solid #444; padding:8px;">내용</th>
+              </tr>
+            </thead>
+            <tbody>${trHtml}</tbody>
+          </table>
+        </body>
+      </html>`;
+
+      const blob = new Blob(["\ufeff", hwpDoc], { type: "application/x-hwp;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `캘린더_일정_${toStr(new Date())}.hwp`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
     }
 
-    function toPdfSafeAscii(str) {
-      // PDF 기본 Type1 폰트는 ASCII 출력 가능 문자만 안전하게 렌더링하므로 한글은 로마자/자모 대신 읽기 쉽게 변환
-      let out = "";
-      for (const ch of String(str)) {
-        const code = ch.charCodeAt(0);
-        if (code >= 32 && code <= 126) {
-          out += ch;
-        } else if (code >= 0xAC00 && code <= 0xD7A3) {
-          // 한글 음절을 초성/중성/종성 읽기 쉬운 영문 발음으로 변환
-          out += hangulToRoman(code - 0xAC00);
-        } else {
-          out += " ";
-        }
-      }
-      return out.slice(0, 95);
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function hangulToRoman(idx) {
-      const cho = ["g","kk","n","d","tt","r","m","b","pp","s","ss","","j","jj","ch","k","t","p","h"];
-      const jung = ["a","ae","ya","yae","eo","e","yeo","ye","o","wa","wae","oe","yo","u","wo","we","wi","yu","eu","ui","i"];
-      const jong = ["","k","k","ks","n","nj","nh","t","l","lg","lm","lb","ls","lt","lp","lh","m","p","ps","t","t","ng","t","t","k","t","p","h"];
-      const c = Math.floor(idx / (21 * 28));
-      const j = Math.floor((idx % (21 * 28)) / 28);
-      const o = idx % 28;
-      return cho[c] + jung[j] + jong[o];
-    }
-
-    function escapePdfText(s) {
-      return String(s).replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-    }
-
+    updateTodayBadge();
     initYears();
-    document.getElementById("dateInp").value = selectedStr;
     renderAll();
   </script>
 </body>

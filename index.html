@@ -1,10 +1,12 @@
+HTML
 <!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>보이스 캘린더</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <!-- 한글 깨짐 없는 PDF 생성을 위한 html2pdf.js 라이브러리 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -55,11 +57,21 @@
       display: flex;
       align-items: center;
       gap: 4px;
+      flex-wrap: wrap;
+    }
+    .year-select {
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 5px 6px;
+      font-size: 13px;
+      font-weight: 700;
+      background: #f9fafb;
+      color: #111827;
     }
     .nav-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 700;
-      min-width: 105px;
+      min-width: 82px;
       text-align: center;
     }
     button {
@@ -75,13 +87,13 @@
     .btn-icon {
       background: #f3f4f6;
       color: #111827;
-      padding: 7px 10px;
+      padding: 6px 10px;
       font-size: 13px;
     }
     .btn-today {
       background: #f3f4f6;
       color: #111827;
-      padding: 7px 11px;
+      padding: 6px 10px;
       font-size: 12px;
     }
 
@@ -89,7 +101,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid #f0f0f0;
@@ -103,34 +115,23 @@
     .seg-btn {
       background: transparent;
       color: #4b5563;
-      padding: 6px 12px;
+      padding: 6px 10px;
       font-size: 12px;
       border-radius: 8px;
+      white-space: nowrap;
     }
     .seg-btn.active {
       background: #ffffff;
       color: #111827;
       box-shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
-    .export-group {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .btn-pdf {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 7px 12px;
+      font-size: 12px;
+      white-space: nowrap;
       flex-shrink: 0;
-    }
-    .btn-excel {
-      background: #059669;
-      color: #ffffff;
-      padding: 7px 11px;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-    .btn-hwp {
-      background: #0284c7;
-      color: #ffffff;
-      padding: 7px 11px;
-      font-size: 12px;
-      white-space: nowrap;
     }
 
     .voice-btn {
@@ -160,7 +161,7 @@
     }
     .input-text-wrap {
       display: flex;
-      flex: 1 1 220px;
+      flex: 1 1 200px;
       gap: 6px;
       min-width: 0;
     }
@@ -175,7 +176,7 @@
     .btn-add {
       background: #111827;
       color: #ffffff;
-      padding: 9px 16px;
+      padding: 9px 15px;
       font-size: 13px;
       flex-shrink: 0;
     }
@@ -193,7 +194,10 @@
       gap: 8px;
     }
 
-    /* 월간 달력 */
+    .sun { color: #ef4444 !important; }
+    .sat { color: #2563eb !important; }
+
+    /* 1. 월간 달력 */
     .weekdays {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -203,9 +207,6 @@
       padding-bottom: 8px;
       border-bottom: 1px solid #e5e7eb;
     }
-    .sun { color: #ef4444; }
-    .sat { color: #2563eb; }
-
     .month-grid {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
@@ -264,7 +265,7 @@
       padding-left: 2px;
     }
 
-    /* 연간 달력 */
+    /* 2. 연간 달력 */
     .year-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
@@ -301,7 +302,81 @@
     .mini-day.today { background: #FEE500; font-weight: 700; }
     .mini-day.has-ev { background: #fef08a; font-weight: 700; }
 
-    /* 일간 상세 화면 */
+    /* 3. 가로보기 (세로: 요일 / 날짜, 가로: 일정 내용) */
+    .horiz-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .horiz-table th {
+      background: #f9fafb;
+      border-top: 1px solid #e5e7eb;
+      border-bottom: 2px solid #e5e7eb;
+      padding: 9px 6px;
+      font-weight: 700;
+      color: #4b5563;
+      text-align: center;
+    }
+    .horiz-row {
+      border-bottom: 1px solid #e5e7eb;
+      cursor: pointer;
+      transition: background-color 0.12s;
+    }
+    .horiz-row:hover {
+      background: #fefce8;
+    }
+    .horiz-row.today-row {
+      background: #fffbeb;
+    }
+    .horiz-dow {
+      width: 44px;
+      text-align: center;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-right: 1px solid #f0f0f0;
+    }
+    .horiz-date {
+      width: 54px;
+      text-align: center;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-right: 1px solid #e5e7eb;
+    }
+    .horiz-date-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+    }
+    .horiz-date-badge.today {
+      background: #FEE500;
+      color: #111827;
+    }
+    .horiz-content {
+      padding: 8px 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      min-height: 44px;
+    }
+    .horiz-chip {
+      background: #fef08a;
+      color: #1f2937;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      word-break: keep-all;
+    }
+    .horiz-empty {
+      color: #d1d5db;
+      font-size: 12px;
+    }
+
+    /* 4. 일간 상세 화면 */
     .day-detail-header {
       display: flex;
       align-items: center;
@@ -360,13 +435,14 @@
           <div class="brand-icon">📅</div>
           <div>
             <h1 class="brand-title">보이스 캘린더</h1>
-            <p class="brand-sub">말로 입력 · 연도 전환 · 엑셀/한글 저장</p>
+            <p class="brand-sub">말로 입력 · 연도 전환 · PDF 저장</p>
           </div>
         </div>
 
         <div class="nav-group">
+          <select id="yearSelect" class="year-select" onchange="changeYearDirect(this.value)" title="연도 선택"></select>
           <button type="button" class="btn-icon" onclick="movePeriod(-1)">&lt;</button>
-          <div id="periodTitle" class="nav-title">2026년 12월</div>
+          <div id="periodTitle" class="nav-title">12월</div>
           <button type="button" class="btn-icon" onclick="movePeriod(1)">&gt;</button>
           <button type="button" class="btn-today" onclick="goToday()">오늘</button>
         </div>
@@ -376,12 +452,10 @@
         <div class="seg-group">
           <button type="button" id="btnMonth" class="seg-btn active" onclick="switchView('month')">월간</button>
           <button type="button" id="btnYear" class="seg-btn" onclick="switchView('year')">연간</button>
+          <button type="button" id="btnHoriz" class="seg-btn" onclick="switchView('horiz')">가로보기</button>
         </div>
 
-        <div class="export-group">
-          <button type="button" class="btn-excel" onclick="exportExcel()">엑셀</button>
-          <button type="button" class="btn-hwp" onclick="exportHWP()">아래한글</button>
-        </div>
+        <button type="button" class="btn-pdf" onclick="exportPDF()">📄 PDF 저장</button>
       </div>
     </div>
 
@@ -406,9 +480,9 @@
       <button type="button" class="btn-today" onclick="stopVoice()">중지</button>
     </div>
 
-    <!-- 본문 캘린더 / 일간 상세 -->
+    <!-- 본문 캘린더 영역 -->
     <div class="card">
-      <!-- 월간 화면 -->
+      <!-- 1. 월간 화면 -->
       <div id="monthSection">
         <div class="weekdays">
           <div class="sun">일</div>
@@ -422,10 +496,24 @@
         <div id="monthGrid" class="month-grid"></div>
       </div>
 
-      <!-- 연간 화면 -->
+      <!-- 2. 연간 화면 -->
       <div id="yearSection" class="year-grid hidden"></div>
 
-      <!-- 일간 상세 화면 -->
+      <!-- 3. 가로보기 화면 (세로: 요일/날짜, 가로: 내용) -->
+      <div id="horizSection" class="hidden">
+        <table class="horiz-table">
+          <thead>
+            <tr>
+              <th style="width:44px;">요일</th>
+              <th style="width:54px;">날짜</th>
+              <th style="text-align:left; padding-left:12px;">일정 내용 (터치하여 추가·삭제)</th>
+            </tr>
+          </thead>
+          <tbody id="horizBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 4. 일간 상세 화면 -->
       <div id="daySection" class="hidden">
         <div class="day-detail-header">
           <button type="button" class="btn-back" onclick="backFromDay()">← 원래 달력으로</button>
@@ -446,17 +534,42 @@
     </div>
   </div>
 
+  <!-- PDF 출력 전용 숨김 컨테이너 (한글 폰트 깨짐 방지용) -->
+  <div id="pdfPrintArea" style="position:fixed; left:-9999px; top:0; width:720px; background:#fff; padding:24px; color:#111;"></div>
+
   <script>
-    const STORAGE_KEY = "my_voice_calendar_v2";
+    const STORAGE_KEY = "my_voice_calendar_v3";
     let viewDate = new Date();
-    let currentView = "month"; // "month" | "year" | "day"
-    let lastCalendarView = "month"; // "month" | "year"
+    let currentView = "month"; // "month" | "year" | "horiz" | "day"
+    let lastCalendarView = "month";
     let activeDayStr = toDateStr(new Date());
     let scheduleMap = loadSchedule();
 
+    function initYearSelect() {
+      const sel = document.getElementById("yearSelect");
+      sel.innerHTML = "";
+      for (let y = 2020; y <= 2035; y++) {
+        const opt = document.createElement("option");
+        opt.value = String(y);
+        opt.textContent = `${y}년`;
+        sel.appendChild(opt);
+      }
+    }
+
+    function changeYearDirect(yearVal) {
+      const newY = parseInt(yearVal, 10);
+      if (isNaN(newY)) return;
+      viewDate = new Date(newY, viewDate.getMonth(), 1);
+      if (currentView === "day") {
+        const d = parseDateStr(activeDayStr);
+        activeDayStr = toDateStr(new Date(newY, d.getMonth(), d.getDate()));
+      }
+      render();
+    }
+
     function loadSchedule() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("my_voice_calendar_v2");
         const parsed = raw ? JSON.parse(raw) : {};
         return parsed && typeof parsed === "object" ? parsed : {};
       } catch (e) {
@@ -490,16 +603,18 @@
     }
 
     function switchView(nextView) {
-      if (nextView === "month" || nextView === "year") {
+      if (nextView === "month" || nextView === "year" || nextView === "horiz") {
         lastCalendarView = nextView;
       }
       currentView = nextView;
 
       document.getElementById("btnMonth").classList.toggle("active", nextView === "month");
       document.getElementById("btnYear").classList.toggle("active", nextView === "year");
+      document.getElementById("btnHoriz").classList.toggle("active", nextView === "horiz");
 
       document.getElementById("monthSection").classList.toggle("hidden", nextView !== "month");
       document.getElementById("yearSection").classList.toggle("hidden", nextView !== "year");
+      document.getElementById("horizSection").classList.toggle("hidden", nextView !== "horiz");
       document.getElementById("daySection").classList.toggle("hidden", nextView !== "day");
 
       render();
@@ -549,18 +664,25 @@
       const y = viewDate.getFullYear();
       const m = viewDate.getMonth();
 
+      const sel = document.getElementById("yearSelect");
+      if (sel) sel.value = String(y);
+
       if (currentView === "year") {
-        document.getElementById("periodTitle").textContent = `${y}년`;
+        document.getElementById("periodTitle").textContent = `전체 달력`;
         renderYear(y);
+      } else if (currentView === "horiz") {
+        document.getElementById("periodTitle").textContent = `${m + 1}월 가로`;
+        renderHorizontal(y, m);
       } else if (currentView === "day") {
-        document.getElementById("periodTitle").textContent = `${y}년 ${m + 1}월`;
+        document.getElementById("periodTitle").textContent = `${m + 1}월`;
         renderDay();
       } else {
-        document.getElementById("periodTitle").textContent = `${y}년 ${m + 1}월`;
+        document.getElementById("periodTitle").textContent = `${m + 1}월`;
         renderMonth(y, m);
       }
     }
 
+    /* 1. 월간 뷰 */
     function renderMonth(year, month) {
       const grid = document.getElementById("monthGrid");
       grid.innerHTML = "";
@@ -615,6 +737,7 @@
       }
     }
 
+    /* 2. 연간 뷰 */
     function renderYear(year) {
       const sec = document.getElementById("yearSection");
       sec.innerHTML = "";
@@ -667,6 +790,69 @@
       }
     }
 
+    /* 3. 가로보기 뷰 (세로: 일~토 요일 + 날짜, 가로: 일정 내용) */
+    function renderHorizontal(year, month) {
+      const tbody = document.getElementById("horizBody");
+      tbody.innerHTML = "";
+      const totalDays = new Date(year, month + 1, 0).getDate();
+      const todayStr = toDateStr(new Date());
+      const dowNames = ["일", "월", "화", "수", "목", "금", "토"];
+
+      for (let day = 1; day <= totalDays; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const weekday = new Date(year, month, day).getDay();
+        const items = Array.isArray(scheduleMap[dateStr]) ? scheduleMap[dateStr] : [];
+        const isToday = dateStr === todayStr;
+
+        const tr = document.createElement("tr");
+        tr.className = "horiz-row" + (isToday ? " today-row" : "");
+        tr.onclick = () => openDay(dateStr);
+
+        // 1열: 요일 (일, 월, 화, 수, 목, 금, 토)
+        const tdDow = document.createElement("td");
+        tdDow.className = "horiz-dow";
+        if (weekday === 0) tdDow.classList.add("sun");
+        if (weekday === 6) tdDow.classList.add("sat");
+        tdDow.textContent = dowNames[weekday];
+
+        // 2열: 날짜 (1, 2, 3...)
+        const tdDate = document.createElement("td");
+        tdDate.className = "horiz-date";
+        const badge = document.createElement("span");
+        badge.className = "horiz-date-badge" + (isToday ? " today" : "");
+        if (!isToday && weekday === 0) badge.classList.add("sun");
+        if (!isToday && weekday === 6) badge.classList.add("sat");
+        badge.textContent = String(day);
+        tdDate.appendChild(badge);
+
+        // 3열: 가로 일정 내용
+        const tdContent = document.createElement("td");
+        const contentWrap = document.createElement("div");
+        contentWrap.className = "horiz-content";
+
+        if (items.length === 0) {
+          const empty = document.createElement("span");
+          empty.className = "horiz-empty";
+          empty.textContent = "일정 없음";
+          contentWrap.appendChild(empty);
+        } else {
+          items.forEach((txt) => {
+            const chip = document.createElement("span");
+            chip.className = "horiz-chip";
+            chip.textContent = txt;
+            contentWrap.appendChild(chip);
+          });
+        }
+
+        tdContent.appendChild(contentWrap);
+        tr.appendChild(tdDow);
+        tr.appendChild(tdDate);
+        tr.appendChild(tdContent);
+        tbody.appendChild(tr);
+      }
+    }
+
+    /* 4. 일간 상세 뷰 */
     function renderDay() {
       document.getElementById("dayDetailTitle").textContent = formatKorDay(activeDayStr);
       const list = document.getElementById("dayEventList");
@@ -727,7 +913,7 @@
       input.value = "";
     }
 
-    /* 음성 입력 */
+    /* 음성 인식 */
     let recog = null;
     let listening = false;
 
@@ -742,7 +928,7 @@
     function startVoice() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        alert("현재 브라우저에서는 음성 인식이 지원되지 않습니다. 크롬 또는 삼성 인터넷에서 열어주세요.");
+        alert("현재 앱 내 브라우저에서는 마이크 기능이 제한될 수 있습니다. 우측 상단 또는 하단 메뉴에서 '크롬' 또는 '삼성 인터넷'으로 열면 음성 입력이 원활합니다.");
         return;
       }
 
@@ -775,7 +961,7 @@
         };
 
         recog.onerror = (e) => {
-          document.getElementById("voiceText").textContent = `음성 안내: 마이크 권한이나 소리를 확인해 주세요. (${e.error || ""})`;
+          document.getElementById("voiceText").textContent = `음성 안내: 마이크 권한을 허용해 주세요. (${e.error || ""})`;
           stopVoice();
         };
 
@@ -785,7 +971,7 @@
 
         recog.start();
       } catch (err) {
-        alert("음성 인식을 시작할 수 없습니다. 마이크 권한을 허용해 주세요.");
+        alert("음성 인식을 시작할 수 없습니다. 브라우저 설정에서 마이크 권한을 허용해 주세요.");
         stopVoice();
       }
     }
@@ -835,65 +1021,78 @@
       render();
     }
 
-    /* 엑셀 & 아래한글 저장 */
-    function collectRows() {
+    /* PDF 파일 다운로드 (한글 깨짐 없이 A4 표 형태로 저장) */
+    function exportPDF() {
       const dates = Object.keys(scheduleMap).sort();
-      const list = [];
+      const rows = [];
       dates.forEach((d) => {
         (scheduleMap[d] || []).forEach((ev) => {
-          list.push({ 날짜: d, 일정: ev });
+          rows.push({ date: d, kor: formatKorDay(d), text: ev });
         });
       });
-      return list;
-    }
 
-    function exportExcel() {
-      const rows = collectRows();
       if (rows.length === 0) {
-        alert("저장할 일정이 없습니다.");
+        alert("PDF로 저장할 일정이 없습니다. 일정을 먼저 등록해 주세요.");
         return;
       }
-      if (typeof XLSX === "undefined") {
-        alert("엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
-        return;
-      }
-      const ws = XLSX.utils.json_to_sheet(rows);
-      ws["!cols"] = [{ wch: 16 }, { wch: 50 }];
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "일정표");
-      XLSX.writeFile(wb, `캘린더_일정_${toDateStr(new Date())}.xlsx`);
-    }
 
-    function exportHWP() {
-      const rows = collectRows();
-      if (rows.length === 0) {
-        alert("저장할 일정이 없습니다.");
+      if (typeof html2pdf === "undefined") {
+        alert("PDF 변환 도구를 불러오는 중입니다. 잠시 후 다시 눌러주세요.");
         return;
       }
-      const trs = rows
+
+      const printArea = document.getElementById("pdfPrintArea");
+      const trHtml = rows
         .map(
-          (r) =>
-            `<tr><td style="border:1px solid #444;padding:8px;text-align:center;">${escapeHtml(r.날짜)}</td><td style="border:1px solid #444;padding:8px;">${escapeHtml(r.일정)}</td></tr>`
+          (r) => `
+          <tr>
+            <td style="border:1px solid #9ca3af; padding:10px; text-align:center; width:190px; font-weight:600;">${escapeHtml(r.kor)}</td>
+            <td style="border:1px solid #9ca3af; padding:10px;">${escapeHtml(r.text)}</td>
+          </tr>`
         )
         .join("");
 
-      const html = `<html><head><meta charset="utf-8"></head><body style="font-family:'맑은 고딕',sans-serif;">
-        <h2 style="text-align:center;">캘린더 일정표</h2>
-        <table style="width:100%;border-collapse:collapse;">
-          <thead><tr style="background:#f3f4f6;"><th style="border:1px solid #444;padding:8px;width:140px;">날짜</th><th style="border:1px solid #444;padding:8px;">일정 내용</th></tr></thead>
-          <tbody>${trs}</tbody>
-        </table>
-      </body></html>`;
+      printArea.innerHTML = `
+        <div style="font-family:'Malgun Gothic','맑은 고딕',sans-serif;">
+          <h2 style="text-align:center; margin:0 0 6px; font-size:20px;">보이스 캘린더 일정표</h2>
+          <p style="text-align:right; font-size:12px; color:#6b7280; margin:0 0 14px;">출력일: ${formatKorDay(toDateStr(new Date()))}</p>
+          <table style="width:100%; border-collapse:collapse; font-size:13px;">
+            <thead>
+              <tr style="background:#FEE500;">
+                <th style="border:1px solid #9ca3af; padding:10px;">날짜 (요일)</th>
+                <th style="border:1px solid #9ca3af; padding:10px;">일정 내용</th>
+              </tr>
+            </thead>
+            <tbody>${trHtml}</tbody>
+          </table>
+        </div>
+      `;
 
-      const blob = new Blob(["\ufeff", html], { type: "application/x-hwp;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `캘린더_일정_${toDateStr(new Date())}.hwp`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      printArea.style.position = "static";
+      printArea.style.left = "0";
+
+      const opt = {
+        margin: 10,
+        filename: `캘린더_일정_${toDateStr(new Date())}.pdf`,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+      };
+
+      html2pdf()
+        .set(opt)
+        .from(printArea)
+        .save()
+        .then(() => {
+          printArea.style.position = "fixed";
+          printArea.style.left = "-9999px";
+          printArea.innerHTML = "";
+        })
+        .catch(() => {
+          printArea.style.position = "fixed";
+          printArea.style.left = "-9999px";
+          alert("PDF 생성 중 오류가 발생했습니다. 브라우저에서 '인쇄 -> PDF로 저장'을 이용해 주세요.");
+        });
     }
 
     function escapeHtml(s) {
@@ -904,7 +1103,8 @@
         .replace(/"/g, "&quot;");
     }
 
-    // 시작 시 초기화
+    // 초기화 실행
+    initYearSelect();
     document.getElementById("dateInput").value = toDateStr(new Date());
     render();
   </script>

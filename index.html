@@ -33,7 +33,7 @@
       box-shadow: 0 1px 3px rgba(0,0,0,0.05);
     }
 
-    /* 1. 상단 2단 배치 (윗줄: 연도/월/오늘, 아랫줄: 탭/PDF/HWP) */
+    /* 1. 상단 2단 배치 */
     .top-stack {
       display: flex;
       flex-direction: column;
@@ -55,11 +55,15 @@
     .today-info {
       font-size: 11px;
       font-weight: 700;
-      color: #374151;
-      background: #f3f4f6;
-      padding: 4px 7px;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 4px 8px;
       border-radius: 7px;
+      cursor: pointer;
     }
+    .today-info:active { opacity: 0.8; }
+
     select, input[type="text"] {
       border: 1px solid #d1d5db;
       border-radius: 7px;
@@ -85,8 +89,35 @@
     .tabs { display: flex; background: #f3f4f6; padding: 2px; border-radius: 7px; }
     .tab-btn { background: transparent; color: #4b5563; padding: 4px 8px; font-size: 11px; border-radius: 5px; }
     .tab-btn.active { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .btn-pdf { background: #dc2626; color: #fff; padding: 4px 9px; font-size: 11px; }
-    .btn-hwp { background: #0284c7; color: #fff; padding: 4px 9px; font-size: 11px; }
+
+    /* 다운로드 버튼 & 선택 메뉴 */
+    .dl-wrap { position: relative; }
+    .btn-dl { background: #111827; color: #fff; padding: 4px 10px; font-size: 11px; }
+    .dl-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
+      padding: 4px;
+      min-width: 110px;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .dl-menu.open { display: flex; }
+    .dl-item {
+      background: transparent;
+      color: #111827;
+      text-align: left;
+      padding: 6px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .dl-item:hover { background: #f3f4f6; }
 
     /* 2. 간결한 입력 줄 */
     .input-bar {
@@ -264,7 +295,7 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div id="appWrap" class="wrap">
     <!-- 1. 상단 2단 배치 -->
     <div class="box top-stack">
       <div class="top-line">
@@ -273,7 +304,7 @@
           <button type="button" class="btn-sm" onclick="stepMonth(-1)">&lt;</button>
           <span id="monthLbl" class="month-label">12월</span>
           <button type="button" class="btn-sm" onclick="stepMonth(1)">&gt;</button>
-          <span id="todayBadge" class="today-info">오늘: 2026-12-05 (토)</span>
+          <button type="button" id="todayBadge" class="today-info" onclick="goToday()" title="오늘 날짜로 이동">오늘: 2026-12-11 (금)</button>
         </div>
       </div>
 
@@ -284,9 +315,13 @@
           <button type="button" id="tabHoriz" class="tab-btn" onclick="setMode('horiz')">가로보기</button>
         </div>
 
-        <div class="nav-wrap">
-          <button type="button" class="btn-pdf" onclick="downloadKoreanPDF()">PDF</button>
-          <button type="button" class="btn-hwp" onclick="downloadHWP()">HWP</button>
+        <div class="dl-wrap">
+          <button type="button" id="dlBtn" class="btn-dl" onclick="toggleDownloadMenu(event)">다운로드 ▾</button>
+          <div id="dlMenu" class="dl-menu">
+            <button type="button" class="dl-item" onclick="chooseDownload('excel')">엑셀</button>
+            <button type="button" class="dl-item" onclick="chooseDownload('pdf')">PDF</button>
+            <button type="button" class="dl-item" onclick="chooseDownload('hwp')">HWP</button>
+          </div>
         </div>
       </div>
     </div>
@@ -305,7 +340,7 @@
     </div>
 
     <!-- 3. 달력 영역 -->
-    <div class="box">
+    <div id="calendarCard" class="box">
       <div id="monthView">
         <div class="wk-row">
           <div class="sun">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="sat">토</div>
@@ -329,10 +364,10 @@
       </div>
     </div>
 
-    <!-- 4. 아래쪽 기록 내용 영역 -->
-    <div class="box">
+    <!-- 4. 아래쪽 기록 내용 영역 (날짜 선택 시 표시, 월 변경 시 숨김) -->
+    <div id="notePanel" class="box hidden">
       <div class="note-panel-head">
-        <h2 id="noteTitle" class="note-panel-title">2026년 12월 5일 (토)</h2>
+        <h2 id="noteTitle" class="note-panel-title"></h2>
       </div>
       <div id="noteList"></div>
     </div>
@@ -341,18 +376,15 @@
   <script>
     const KEY = "voice_cal_notes_v1";
     let curDate = new Date();
-    let selectedStr = toStr(new Date());
+    let selectedStr = null;
+    let showBottomPanel = false;
     let mode = "month";
     let editingIndex = null;
     let notes = loadNotes();
 
     function loadNotes() {
       try {
-        const raw =
-          localStorage.getItem(KEY) ||
-          localStorage.getItem("voice_cal_notes_v4") ||
-          localStorage.getItem("my_voice_calendar_v3") ||
-          localStorage.getItem("my_voice_calendar_v2");
+        const raw = localStorage.getItem(KEY);
         const obj = raw ? JSON.parse(raw) : {};
         return obj && typeof obj === "object" ? obj : {};
       } catch (e) {
@@ -388,6 +420,16 @@
       document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)} (${w[now.getDay()]})`;
     }
 
+    function goToday() {
+      const now = new Date();
+      curDate = new Date(now.getFullYear(), now.getMonth(), 1);
+      selectedStr = toStr(now);
+      showBottomPanel = true;
+      editingIndex = null;
+      closeDownloadMenu();
+      renderAll();
+    }
+
     function initYears() {
       const sel = document.getElementById("yearSel");
       sel.innerHTML = "";
@@ -403,8 +445,8 @@
       const y = parseInt(val, 10);
       if (isNaN(y)) return;
       curDate = new Date(y, curDate.getMonth(), 1);
-      const sd = fromStr(selectedStr);
-      selectedStr = toStr(new Date(y, sd.getMonth(), sd.getDate()));
+      selectedStr = null;
+      showBottomPanel = false;
       editingIndex = null;
       renderAll();
     }
@@ -415,6 +457,9 @@
       } else {
         curDate = new Date(curDate.getFullYear(), curDate.getMonth() + delta, 1);
       }
+      selectedStr = null;
+      showBottomPanel = false;
+      editingIndex = null;
       renderAll();
     }
 
@@ -433,6 +478,7 @@
     function selectDay(str) {
       selectedStr = str;
       curDate = fromStr(str);
+      showBottomPanel = true;
       editingIndex = null;
       renderAll();
     }
@@ -506,6 +552,8 @@
         head.innerHTML = `<span>${m + 1}월</span><span style="font-size:11px;color:#9ca3af;">월간 &gt;</span>`;
         head.onclick = () => {
           curDate = new Date(year, m, 1);
+          selectedStr = null;
+          showBottomPanel = false;
           setMode("month");
         };
         card.appendChild(head);
@@ -590,7 +638,14 @@
     }
 
     function renderBottomPanel() {
+      const panel = document.getElementById("notePanel");
+      if (!showBottomPanel || !selectedStr) {
+        panel.classList.add("hidden");
+        return;
+      }
+      panel.classList.remove("hidden");
       document.getElementById("noteTitle").textContent = korFull(selectedStr);
+
       const list = document.getElementById("noteList");
       list.innerHTML = "";
       const items = Array.isArray(notes[selectedStr]) ? notes[selectedStr] : [];
@@ -688,6 +743,7 @@
       notes[dateStr].push(clean);
       selectedStr = dateStr;
       curDate = fromStr(dateStr);
+      showBottomPanel = true;
       editingIndex = null;
       saveNotes();
     }
@@ -695,8 +751,64 @@
     function addTopNote() {
       const inp = document.getElementById("textInp");
       if (!inp.value.trim()) return;
-      addNote(selectedStr, inp.value);
+      const targetStr = selectedStr || toStr(new Date());
+      addNote(targetStr, inp.value);
       inp.value = "";
+    }
+
+    /* 좌우 스와이프 월 이동 (좌로 밀면 이전월, 우로 밀면 다음월) */
+    (function setupSwipe() {
+      const target = document.getElementById("calendarCard");
+      if (!target) return;
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+
+      target.addEventListener(
+        "touchstart",
+        (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          tracking = true;
+        },
+        { passive: true }
+      );
+
+      target.addEventListener(
+        "touchend",
+        (e) => {
+          if (!tracking || !e.changedTouches || e.changedTouches.length !== 1) return;
+          tracking = false;
+          const dx = e.changedTouches[0].clientX - startX;
+          const dy = e.changedTouches[0].clientY - startY;
+
+          if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            if (dx < 0) stepMonth(-1);
+            else stepMonth(1);
+          }
+        },
+        { passive: true }
+      );
+    })();
+
+    /* 다운로드 메뉴 */
+    function toggleDownloadMenu(e) {
+      e.stopPropagation();
+      document.getElementById("dlMenu").classList.toggle("open");
+    }
+
+    function closeDownloadMenu() {
+      document.getElementById("dlMenu").classList.remove("open");
+    }
+
+    document.addEventListener("click", () => closeDownloadMenu());
+
+    function chooseDownload(type) {
+      closeDownloadMenu();
+      if (type === "excel") downloadExcel();
+      else if (type === "pdf") downloadKoreanPDF();
+      else if (type === "hwp") downloadHWP();
     }
 
     /* 음성 입력 */
@@ -757,7 +869,7 @@
     }
 
     function applyVoice(spoken) {
-      let target = fromStr(selectedStr);
+      let target = selectedStr ? fromStr(selectedStr) : new Date();
       const txt = spoken;
 
       if (spoken.includes("모레")) {
@@ -785,6 +897,32 @@
         notes[d].forEach((item) => rows.push({ date: d, kor: korFull(d), text: item }));
       });
       return rows;
+    }
+
+    function downloadExcel() {
+      const rows = getAllSortedNotes();
+      if (rows.length === 0) {
+        alert("엑셀로 저장할 기록이 없습니다.");
+        return;
+      }
+
+      const csvLines = [
+        ["날짜", "요일포함날짜", "내용"].map(csvCell).join(","),
+        ...rows.map((r) => [r.date, r.kor, r.text].map(csvCell).join(","))
+      ];
+      const blob = new Blob(["\ufeff" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `캘린더_일정_${toStr(new Date())}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    function csvCell(v) {
+      return `"${String(v ?? "").replace(/"/g, '""')}"`;
     }
 
     function downloadKoreanPDF() {

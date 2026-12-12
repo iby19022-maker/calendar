@@ -1,4 +1,5 @@
-const CACHE_NAME = "voice-calendar-pwa-v3";
+const CACHE_NAME = "voice-calendar-pwa-v4
+  ";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",

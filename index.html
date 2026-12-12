@@ -119,40 +119,32 @@
     }
     .dl-item:hover { background: #f3f4f6; }
 
-    /* 2. 직접 입력 및 음성 입력 줄 */
+    /* 2. 직접 입력 줄 */
     .input-bar {
       display: flex;
       gap: 5px;
       align-items: center;
     }
-    .btn-voice {
-      background: #FEE500;
-      color: #191919;
-      padding: 7px 11px;
-      font-size: 13px;
-      font-weight: 700;
-      flex-shrink: 0;
-    }
-    .btn-voice.rec { background: #ef4444; color: #fff; }
     .txt-inp { flex: 1; min-width: 90px; padding: 6px 8px; font-size: 12px; }
-    .btn-ok { background: #111827; color: #fff; padding: 7px 11px; font-size: 12px; flex-shrink: 0; }
+    .btn-ok { background: #111827; color: #fff; padding: 6px 11px; font-size: 12px; flex-shrink: 0; }
 
-    /* 아래쪽 큰 말로 입력 영역 */
+    /* 아래쪽 말로 입력 영역 (조금 작게 조정) */
     .bottom-voice-box {
-      padding: 8px 10px;
+      padding: 6px 9px;
     }
     .btn-voice-lg {
       width: 100%;
-      min-height: 48px;
+      min-height: 38px;
+      padding: 7px 10px;
       background: #FEE500;
       color: #191919;
-      font-size: 15px;
-      font-weight: 800;
-      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
     }
     .btn-voice-lg.rec {
       background: #ef4444;
@@ -169,15 +161,13 @@
       font-size: 12px;
       color: #92400e;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
     }
     .voice-live-txt {
       flex: 1;
+      line-height: 1.45;
       word-break: break-word;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
     }
 
     .sun { color: #ef4444 !important; }
@@ -294,7 +284,7 @@
       font-weight: 600;
     }
 
-    /* 4. 아래쪽: 선택 날짜 내용 영역 */
+    /* 4. 아래쪽: 선택 날짜 내용 영역 (연한 노란색 한 칸 전체 표시) */
     .note-panel-head {
       border-bottom: 1px solid #e5e7eb;
       padding-bottom: 5px;
@@ -313,7 +303,12 @@
       margin-bottom: 5px;
       font-size: 13px;
     }
-    .note-text { flex: 1; word-break: break-word; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .note-text {
+      flex: 1;
+      line-height: 1.45;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
     .note-edit-inp { flex: 1; min-width: 90px; padding: 4px 7px; font-size: 12px; }
     .act-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .btn-edit { background: #e0f2fe; color: #0369a1; padding: 4px 7px; font-size: 11px; }
@@ -359,7 +354,6 @@
     <!-- 2. 직접 입력 줄 -->
     <div class="box">
       <div class="input-bar">
-        <button type="button" id="voiceBtnTop" class="btn-voice" onclick="toggleVoice()">🎤 말로 입력</button>
         <input type="text" id="textInp" class="txt-inp" placeholder="일정 입력 (예: 오늘 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
         <button type="button" class="btn-ok" onclick="addTopNote()">추가</button>
       </div>
@@ -390,7 +384,7 @@
       </div>
     </div>
 
-    <!-- 4. 아래쪽 큼직한 말로 입력 영역 -->
+    <!-- 4. 아래쪽 말로 입력 영역 -->
     <div class="box bottom-voice-box">
       <button type="button" id="voiceBtnBottom" class="btn-voice-lg" onclick="toggleVoice()">🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)</button>
       <div id="voiceMsg" class="voice-msg">
@@ -856,7 +850,7 @@
       else if (type === "hwp") downloadHWP();
     }
 
-    /* 음성 입력: 한 번 누르면 다시 누를 때까지(최대 30초) 줄바꿈 없이 한 칸에 이어 붙임 */
+    /* 음성 입력: 한 번 누르면 다시 누를 때까지(최대 30초) 한 칸에 이어 붙임 */
     let recog = null;
     let isRec = false;
     let manualStopRequested = false;
@@ -871,16 +865,12 @@
     }
 
     function syncVoiceButtons() {
-      const topBtn = document.getElementById("voiceBtnTop");
       const botBtn = document.getElementById("voiceBtnBottom");
+      if (!botBtn) return;
       if (isRec) {
-        topBtn.classList.add("rec");
-        topBtn.textContent = "🔴 멈춤";
         botBtn.classList.add("rec");
         botBtn.textContent = "🔴 듣는 중... (다시 누르면 멈춤 · 30초 자동 종료)";
       } else {
-        topBtn.classList.remove("rec");
-        topBtn.textContent = "🎤 말로 입력";
         botBtn.classList.remove("rec");
         botBtn.textContent = "🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)";
       }

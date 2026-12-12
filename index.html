@@ -128,7 +128,7 @@
     .txt-inp { flex: 1; min-width: 90px; padding: 6px 8px; font-size: 12px; }
     .btn-ok { background: #111827; color: #fff; padding: 6px 11px; font-size: 12px; flex-shrink: 0; }
 
-    /* 아래쪽 말로 입력 영역 (조금 작게 조정) */
+    /* 아래쪽 말로 입력 영역 */
     .bottom-voice-box {
       padding: 6px 9px;
     }
@@ -170,7 +170,7 @@
       word-break: break-word;
     }
 
-    .sun { color: #ef4444 !important; }
+    .sun, .holiday-txt { color: #dc2626 !important; }
     .sat { color: #2563eb !important; }
 
     /* 3. 월간 달력 */
@@ -190,7 +190,8 @@
       margin-top: 4px;
     }
     .d-box {
-      height: 34px;
+      min-height: 40px;
+      padding: 2px 1px;
       border: 1px solid #e5e7eb;
       border-radius: 6px;
       background: #ffffff;
@@ -201,9 +202,14 @@
       cursor: pointer;
       font-size: 12px;
       font-weight: 700;
-      line-height: 1.05;
+      line-height: 1.08;
+      overflow: hidden;
     }
     .d-box.empty { border-color: transparent; background: transparent; cursor: default; }
+    .d-box.holiday-box {
+      background: #fef2f2;
+      border-color: #fecaca;
+    }
     .d-box.has-note {
       background: #fef08a;
       border: 1.5px solid #eab308;
@@ -215,8 +221,19 @@
     .d-box.today-box {
       box-shadow: inset 0 0 0 1.5px #2563eb;
     }
+    .holiday-name {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #dc2626;
+      line-height: 1.05;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
     .star-mark {
-      font-size: 9px;
+      font-size: 8.5px;
       line-height: 1;
       color: #d97706;
     }
@@ -254,6 +271,7 @@
       border-radius: 4px;
       cursor: pointer;
     }
+    .y-day.holiday-day { color: #dc2626; font-weight: 700; background: #fef2f2; }
     .y-day.has-note { background: #fef08a; font-weight: 700; border: 1px solid #eab308; }
     .y-day.selected { outline: 2px solid #111827; }
 
@@ -268,11 +286,23 @@
       color: #4b5563;
     }
     .h-tr { border-bottom: 1px solid #e5e7eb; cursor: pointer; }
+    .h-tr.holiday-row { background: #fffafb; }
     .h-tr.has-note { background: #fefce8; }
     .h-tr.selected { background: #fef08a; }
     .h-dow { width: 34px; text-align: center; font-weight: 700; padding: 5px 2px; border-right: 1px solid #f0f0f0; }
     .h-day { width: 42px; text-align: center; font-weight: 700; padding: 5px 2px; border-right: 1px solid #e5e7eb; }
     .h-txt { padding: 5px 7px; }
+    .h-holiday-tag {
+      display: inline-block;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+      border-radius: 5px;
+      padding: 1px 6px;
+      margin: 1px 4px 1px 0;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
     .h-badge {
       display: inline-block;
       background: #fef08a;
@@ -284,7 +314,7 @@
       font-weight: 600;
     }
 
-    /* 4. 아래쪽: 선택 날짜 내용 영역 (연한 노란색 한 칸 전체 표시) */
+    /* 4. 아래쪽: 선택 날짜 내용 영역 */
     .note-panel-head {
       border-bottom: 1px solid #e5e7eb;
       padding-bottom: 5px;
@@ -329,7 +359,7 @@
           <button type="button" class="btn-sm" onclick="stepMonth(-1)">&lt;</button>
           <span id="monthLbl" class="month-label">12월</span>
           <button type="button" class="btn-sm" onclick="stepMonth(1)">&gt;</button>
-          <button type="button" id="todayBadge" class="today-info" onclick="goToday()" title="오늘 날짜로 이동">오늘: 2026-12-12 (토)</button>
+          <button type="button" id="todayBadge" class="today-info" onclick="goToday()" title="오늘 날짜로 이동">오늘: 2026-12-12</button>
         </div>
       </div>
 
@@ -405,6 +435,59 @@
   <script>
     const KEY = "voice_cal_notes_v1";
     const VOICE_MAX_MS = 30000;
+
+    /* 양력 고정 국경일·공휴일 */
+    const FIXED_HOLIDAYS = {
+      "01-01": "신정",
+      "03-01": "삼일절",
+      "05-05": "어린이날",
+      "06-06": "현충일",
+      "08-15": "광복절",
+      "10-03": "개천절",
+      "10-09": "한글날",
+      "12-25": "성탄절"
+    };
+
+    /* 음력/대체공휴일 주요 연도 기준 국경일·공휴일 */
+    const YEARLY_HOLIDAYS = {
+      "2025-01-28": "설날연휴",
+      "2025-01-29": "설날",
+      "2025-01-30": "설날연휴",
+      "2025-03-03": "대체공휴일",
+      "2025-05-05": "어린이날·부처님오신날",
+      "2025-05-06": "대체공휴일",
+      "2025-10-05": "추석연휴",
+      "2025-10-06": "추석",
+      "2025-10-07": "추석연휴",
+      "2025-10-08": "대체공휴일",
+
+      "2026-02-16": "설날연휴",
+      "2026-02-17": "설날",
+      "2026-02-18": "설날연휴",
+      "2026-03-02": "대체공휴일",
+      "2026-05-24": "부처님오신날",
+      "2026-05-25": "대체공휴일",
+      "2026-09-24": "추석연휴",
+      "2026-09-25": "추석",
+      "2026-09-26": "추석연휴",
+
+      "2027-02-06": "설날연휴",
+      "2027-02-07": "설날",
+      "2027-02-08": "설날연휴",
+      "2027-02-09": "대체공휴일",
+      "2027-05-13": "부처님오신날",
+      "2027-08-16": "대체공휴일",
+      "2027-10-14": "추석연휴",
+      "2027-10-15": "추석",
+      "2027-10-16": "추석연휴"
+    };
+
+    function getHolidayName(dateStr) {
+      if (YEARLY_HOLIDAYS[dateStr]) return YEARLY_HOLIDAYS[dateStr];
+      const mmdd = dateStr.slice(5);
+      return FIXED_HOLIDAYS[mmdd] || "";
+    }
+
     let curDate = new Date();
     let selectedStr = null;
     let showBottomPanel = false;
@@ -445,16 +528,16 @@
       return new Date(y, (m || 1) - 1, d || 1);
     }
 
-    function korFull(s) {
+    function korDateOnly(s) {
       const d = fromStr(s);
-      const w = ["일", "월", "화", "수", "목", "금", "토"];
-      return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${w[d.getDay()]})`;
+      const hName = getHolidayName(s);
+      const base = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
+      return hName ? `${base} (${hName})` : base;
     }
 
     function updateTodayBadge() {
       const now = new Date();
-      const w = ["일", "월", "화", "수", "목", "금", "토"];
-      document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)} (${w[now.getDay()]})`;
+      document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)}`;
     }
 
     function goToday() {
@@ -553,8 +636,13 @@
       for (let d = 1; d <= lastD; d++) {
         const str = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const w = new Date(year, month, d).getDay();
+        const hName = getHolidayName(str);
         const box = document.createElement("div");
         box.className = "d-box";
+        if (hName) {
+          box.classList.add("holiday-box");
+          box.title = hName;
+        }
         if (hasItems(str)) box.classList.add("has-note");
         if (str === selectedStr) box.classList.add("selected");
         if (str === todayStr) box.classList.add("today-box");
@@ -562,11 +650,23 @@
 
         const num = document.createElement("span");
         num.textContent = String(d);
-        if (w === 0) num.classList.add("sun");
-        if (w === 6) num.classList.add("sat");
+        if (w === 0 || hName) num.classList.add("holiday-txt");
+        else if (w === 6) num.classList.add("sat");
         box.appendChild(num);
 
-        if (hasItems(str)) {
+        if (hName) {
+          const hLbl = document.createElement("span");
+          hLbl.className = "holiday-name";
+          hLbl.textContent = hName;
+          box.appendChild(hLbl);
+        } else if (hasItems(str)) {
+          const st = document.createElement("span");
+          st.className = "star-mark";
+          st.textContent = "★";
+          box.appendChild(st);
+        }
+
+        if (hName && hasItems(str)) {
           const st = document.createElement("span");
           st.className = "star-mark";
           st.textContent = "★";
@@ -601,7 +701,7 @@
           const h = document.createElement("div");
           h.textContent = wn;
           h.style.fontWeight = "700";
-          h.style.color = idx === 0 ? "#ef4444" : idx === 6 ? "#2563eb" : "#9ca3af";
+          h.style.color = idx === 0 ? "#dc2626" : idx === 6 ? "#2563eb" : "#9ca3af";
           dg.appendChild(h);
         });
 
@@ -611,8 +711,13 @@
 
         for (let d = 1; d <= ld; d++) {
           const str = `${year}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const hName = getHolidayName(str);
           const cell = document.createElement("div");
           cell.className = "y-day";
+          if (hName) {
+            cell.classList.add("holiday-day");
+            cell.title = hName;
+          }
           cell.textContent = hasItems(str) ? `${d}★` : String(d);
           if (hasItems(str)) cell.classList.add("has-note");
           if (str === selectedStr) cell.classList.add("selected");
@@ -634,29 +739,37 @@
       for (let d = 1; d <= ld; d++) {
         const str = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
         const w = new Date(year, month, d).getDay();
+        const hName = getHolidayName(str);
         const items = Array.isArray(notes[str]) ? notes[str] : [];
 
         const tr = document.createElement("tr");
         tr.className = "h-tr";
+        if (hName) tr.classList.add("holiday-row");
         if (items.length > 0) tr.classList.add("has-note");
         if (str === selectedStr) tr.classList.add("selected");
         tr.onclick = () => selectDay(str);
 
         const tdDow = document.createElement("td");
         tdDow.className = "h-dow";
-        if (w === 0) tdDow.classList.add("sun");
-        if (w === 6) tdDow.classList.add("sat");
+        if (w === 0 || hName) tdDow.classList.add("holiday-txt");
+        else if (w === 6) tdDow.classList.add("sat");
         tdDow.textContent = dow[w];
 
         const tdDay = document.createElement("td");
         tdDay.className = "h-day";
-        if (w === 0) tdDay.classList.add("sun");
-        if (w === 6) tdDay.classList.add("sat");
+        if (w === 0 || hName) tdDay.classList.add("holiday-txt");
+        else if (w === 6) tdDay.classList.add("sat");
         tdDay.textContent = items.length > 0 ? `${d}★` : String(d);
 
         const tdTxt = document.createElement("td");
         tdTxt.className = "h-txt";
-        if (items.length === 0) {
+        if (hName) {
+          const hTag = document.createElement("span");
+          hTag.className = "h-holiday-tag";
+          hTag.textContent = hName;
+          tdTxt.appendChild(hTag);
+        }
+        if (items.length === 0 && !hName) {
           tdTxt.innerHTML = `<span style="color:#d1d5db;font-size:11px;">-</span>`;
         } else {
           items.forEach((t) => {
@@ -681,7 +794,7 @@
         return;
       }
       panel.classList.remove("hidden");
-      document.getElementById("noteTitle").textContent = korFull(selectedStr);
+      document.getElementById("noteTitle").textContent = korDateOnly(selectedStr);
 
       const list = document.getElementById("noteList");
       list.innerHTML = "";
@@ -1031,7 +1144,7 @@
       const dates = Object.keys(notes).sort().filter((d) => Array.isArray(notes[d]) && notes[d].length > 0);
       const rows = [];
       dates.forEach((d) => {
-        notes[d].forEach((item) => rows.push({ date: d, kor: korFull(d), text: normalizeSingleLine(item) }));
+        notes[d].forEach((item) => rows.push({ date: d, kor: korDateOnly(d), text: normalizeSingleLine(item) }));
       });
       return rows;
     }
@@ -1044,8 +1157,8 @@
       }
 
       const csvLines = [
-        ["날짜", "요일포함날짜", "내용"].map(csvCell).join(","),
-        ...rows.map((r) => [r.date, r.kor, r.text].map(csvCell).join(","))
+        ["날짜", "국경일참고", "내용"].map(csvCell).join(","),
+        ...rows.map((r) => [r.date, getHolidayName(r.date), r.text].map(csvCell).join(","))
       ];
       const blob = new Blob(["\ufeff" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -1101,7 +1214,7 @@
 
       ctx.fillStyle = "#4b5563";
       ctx.font = "13px 'Malgun Gothic', '맑은 고딕', sans-serif";
-      ctx.fillText(`출력일: ${korFull(toStr(new Date()))}`, 20, 62);
+      ctx.fillText(`출력일: ${korDateOnly(toStr(new Date()))}`, 20, 62);
 
       ctx.fillStyle = "#FEE500";
       ctx.fillRect(20, 74, canvasW - 40, 30);
@@ -1168,7 +1281,7 @@
         <head><meta charset="utf-8"><title>캘린더 일정표</title></head>
         <body style="font-family:'맑은 고딕',sans-serif;">
           <h2 style="text-align:center;">보이스 캘린더 일정표</h2>
-          <p style="text-align:right; font-size:12px;">출력일: ${escapeHtml(korFull(toStr(new Date())))}</p>
+          <p style="text-align:right; font-size:12px;">출력일: ${escapeHtml(korDateOnly(toStr(new Date())))}</p>
           <table style="width:100%; border-collapse:collapse; font-size:13px;">
             <thead>
               <tr style="background:#FEE500;">

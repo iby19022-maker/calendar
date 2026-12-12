@@ -119,20 +119,11 @@
     }
     .dl-item:hover { background: #f3f4f6; }
 
-    /* 2. 직접 입력 줄 */
-    .input-bar {
-      display: flex;
-      gap: 5px;
-      align-items: center;
-    }
-    .txt-inp { flex: 1; min-width: 90px; padding: 6px 8px; font-size: 12px; }
-    .btn-ok { background: #111827; color: #fff; padding: 6px 11px; font-size: 12px; flex-shrink: 0; }
-
-    /* 아래쪽 말로 입력 영역 */
-    .bottom-voice-box {
+    /* 2. 말로 입력하기 -> 글자 입력·추가 줄 */
+    .voice-box {
       padding: 6px 9px;
     }
-    .btn-voice-lg {
+    .btn-voice-bar {
       width: 100%;
       min-height: 38px;
       padding: 7px 10px;
@@ -146,11 +137,10 @@
       justify-content: center;
       gap: 5px;
     }
-    .btn-voice-lg.rec {
+    .btn-voice-bar.rec {
       background: #ef4444;
       color: #fff;
     }
-
     .voice-msg {
       display: none;
       margin-top: 6px;
@@ -169,6 +159,14 @@
       line-height: 1.45;
       word-break: break-word;
     }
+
+    .input-bar {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+    .txt-inp { flex: 1; min-width: 90px; padding: 6px 8px; font-size: 12px; }
+    .btn-ok { background: #111827; color: #fff; padding: 6px 11px; font-size: 12px; flex-shrink: 0; }
 
     .sun, .holiday-txt { color: #dc2626 !important; }
     .sat { color: #2563eb !important; }
@@ -351,7 +349,7 @@
 </head>
 <body>
   <div id="appWrap" class="wrap">
-    <!-- 1. 상단 2단 배치 -->
+    <!-- 1. 상단 2단 배치 (연월일·요일 유지) -->
     <div class="box top-stack">
       <div class="top-line">
         <div class="nav-wrap">
@@ -359,7 +357,7 @@
           <button type="button" class="btn-sm" onclick="stepMonth(-1)">&lt;</button>
           <span id="monthLbl" class="month-label">12월</span>
           <button type="button" class="btn-sm" onclick="stepMonth(1)">&gt;</button>
-          <button type="button" id="todayBadge" class="today-info" onclick="goToday()" title="오늘 날짜로 이동">오늘: 2026-12-12</button>
+          <button type="button" id="todayBadge" class="today-info" onclick="goToday()" title="오늘 날짜로 이동">오늘: 2026-12-12 (토)</button>
         </div>
       </div>
 
@@ -381,15 +379,24 @@
       </div>
     </div>
 
-    <!-- 2. 직접 입력 줄 -->
+    <!-- 2. 말로 입력하기 (위) -->
+    <div class="box voice-box">
+      <button type="button" id="voiceBtnTop" class="btn-voice-bar" onclick="toggleVoice()">🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)</button>
+      <div id="voiceMsg" class="voice-msg">
+        <span id="voiceTxt" class="voice-live-txt">듣는 중... (30초 자동 종료)</span>
+        <button type="button" class="btn-sm" onclick="stopVoice(true)">멈춤</button>
+      </div>
+    </div>
+
+    <!-- 3. 글자 입력 + 추가 (그 밑) -->
     <div class="box">
       <div class="input-bar">
-        <input type="text" id="textInp" class="txt-inp" placeholder="일정 입력 (예: 오늘 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
+        <input type="text" id="textInp" class="txt-inp" placeholder="글자 입력 (예: 오후 3시 병원)" onkeydown="if(event.key==='Enter') addTopNote()" />
         <button type="button" class="btn-ok" onclick="addTopNote()">추가</button>
       </div>
     </div>
 
-    <!-- 3. 달력 영역 -->
+    <!-- 4. 달력 영역 -->
     <div id="calendarCard" class="box">
       <div id="monthView">
         <div class="wk-row">
@@ -411,15 +418,6 @@
           </thead>
           <tbody id="horizBody"></tbody>
         </table>
-      </div>
-    </div>
-
-    <!-- 4. 아래쪽 말로 입력 영역 -->
-    <div class="box bottom-voice-box">
-      <button type="button" id="voiceBtnBottom" class="btn-voice-lg" onclick="toggleVoice()">🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)</button>
-      <div id="voiceMsg" class="voice-msg">
-        <span id="voiceTxt" class="voice-live-txt">듣는 중... (30초 자동 종료)</span>
-        <button type="button" class="btn-sm" onclick="stopVoice(true)">멈춤</button>
       </div>
     </div>
 
@@ -528,16 +526,18 @@
       return new Date(y, (m || 1) - 1, d || 1);
     }
 
-    function korDateOnly(s) {
+    function korFull(s) {
       const d = fromStr(s);
+      const w = ["일", "월", "화", "수", "목", "금", "토"];
       const hName = getHolidayName(s);
-      const base = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
-      return hName ? `${base} (${hName})` : base;
+      const base = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${w[d.getDay()]})`;
+      return hName ? `${base} · ${hName}` : base;
     }
 
     function updateTodayBadge() {
       const now = new Date();
-      document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)}`;
+      const w = ["일", "월", "화", "수", "목", "금", "토"];
+      document.getElementById("todayBadge").textContent = `오늘: ${toStr(now)} (${w[now.getDay()]})`;
     }
 
     function goToday() {
@@ -794,7 +794,7 @@
         return;
       }
       panel.classList.remove("hidden");
-      document.getElementById("noteTitle").textContent = korDateOnly(selectedStr);
+      document.getElementById("noteTitle").textContent = korFull(selectedStr);
 
       const list = document.getElementById("noteList");
       list.innerHTML = "";
@@ -978,14 +978,14 @@
     }
 
     function syncVoiceButtons() {
-      const botBtn = document.getElementById("voiceBtnBottom");
-      if (!botBtn) return;
+      const topBtn = document.getElementById("voiceBtnTop");
+      if (!topBtn) return;
       if (isRec) {
-        botBtn.classList.add("rec");
-        botBtn.textContent = "🔴 듣는 중... (다시 누르면 멈춤 · 30초 자동 종료)";
+        topBtn.classList.add("rec");
+        topBtn.textContent = "🔴 듣는 중... (다시 누르면 멈춤 · 30초 자동 종료)";
       } else {
-        botBtn.classList.remove("rec");
-        botBtn.textContent = "🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)";
+        topBtn.classList.remove("rec");
+        topBtn.textContent = "🎤 말로 입력하기 (다시 누르면 멈춤 · 최대 30초)";
       }
     }
 
@@ -1144,7 +1144,7 @@
       const dates = Object.keys(notes).sort().filter((d) => Array.isArray(notes[d]) && notes[d].length > 0);
       const rows = [];
       dates.forEach((d) => {
-        notes[d].forEach((item) => rows.push({ date: d, kor: korDateOnly(d), text: normalizeSingleLine(item) }));
+        notes[d].forEach((item) => rows.push({ date: d, kor: korFull(d), text: normalizeSingleLine(item) }));
       });
       return rows;
     }
@@ -1157,8 +1157,8 @@
       }
 
       const csvLines = [
-        ["날짜", "국경일참고", "내용"].map(csvCell).join(","),
-        ...rows.map((r) => [r.date, getHolidayName(r.date), r.text].map(csvCell).join(","))
+        ["날짜", "요일포함날짜", "내용"].map(csvCell).join(","),
+        ...rows.map((r) => [r.date, r.kor, r.text].map(csvCell).join(","))
       ];
       const blob = new Blob(["\ufeff" + csvLines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -1214,7 +1214,7 @@
 
       ctx.fillStyle = "#4b5563";
       ctx.font = "13px 'Malgun Gothic', '맑은 고딕', sans-serif";
-      ctx.fillText(`출력일: ${korDateOnly(toStr(new Date()))}`, 20, 62);
+      ctx.fillText(`출력일: ${korFull(toStr(new Date()))}`, 20, 62);
 
       ctx.fillStyle = "#FEE500";
       ctx.fillRect(20, 74, canvasW - 40, 30);
@@ -1281,7 +1281,7 @@
         <head><meta charset="utf-8"><title>캘린더 일정표</title></head>
         <body style="font-family:'맑은 고딕',sans-serif;">
           <h2 style="text-align:center;">보이스 캘린더 일정표</h2>
-          <p style="text-align:right; font-size:12px;">출력일: ${escapeHtml(korDateOnly(toStr(new Date())))}</p>
+          <p style="text-align:right; font-size:12px;">출력일: ${escapeHtml(korFull(toStr(new Date())))}</p>
           <table style="width:100%; border-collapse:collapse; font-size:13px;">
             <thead>
               <tr style="background:#FEE500;">
